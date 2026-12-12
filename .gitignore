@@ -1,0 +1,105 @@
+# ============================================================
+# Smart Window - .gitignore
+# ============================================================
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+secrets.yaml
+secrets.yml
+!secrets.example.yaml
+
+*.key
+*.pem
+*.p12
+*.pfx
+
+# ============================================================
+# Docker - Persistent runtime data
+# ============================================================
+
+/data/
+compose.override.yaml
+compose.override.yml
+
+# ============================================================
+# ESPHome
+# ============================================================
+
+.esphome/
+.pio/
+.pioenvs/
+.piolibdeps/
+
+*.bin
+*.elf
+*.hex
+*.uf2
+
+# ============================================================
+# Home Assistant
+# ============================================================
+
+.storage/
+.cloud/
+*__pycache__/
+.homeassistant*
+
+home-assistant.log*
+home-assistant_v2.db*
+
+/homeassistant/backups/
+/homeassistant/deps/
+/homeassistant/tts/
+/homeassistant/.HA_VERSION
+
+# ============================================================
+# Python
+# ============================================================
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+.venv/
+venv/
+env/
+
+build/
+dist/
+
+# Testing and code quality
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# ============================================================
+# IDE and editors
+# ============================================================
+
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ============================================================
+# Operating systems
+# ============================================================
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# Logs and temporary files
+# ============================================================
+
+*.log
+*.tmp
+*.bak
+*.backup
