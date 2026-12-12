@@ -1,0 +1,23 @@
+esphome:
+  name: smart-window
+  friendly_name: Smart Window
+
+esp32:
+  variant: ESP32
+  framework:
+    type: esp-idf
+
+logger:
+  level: DEBUG
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
