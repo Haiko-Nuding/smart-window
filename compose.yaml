@@ -1,0 +1,33 @@
+name: smart-window
+
+services:
+
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:${HA_VERSION:-stable}
+    restart: unless-stopped
+    stop_grace_period: 60s
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - ./data/homeassistant:/config
+    networks:
+      - smart-window-network
+
+  esphome:
+    image: ghcr.io/esphome/esphome:${ESPHOME_VERSION:-stable}
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      ESPHOME_DASHBOARD_USE_PING: "true"
+    ports:
+      - "127.0.0.1:6052:6052"
+    volumes:
+      - ./data/esphome:/config
+    networks:
+      - smart-window-network
+
+networks:
+  smart-window-network:
+    driver: bridge
