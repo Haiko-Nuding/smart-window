@@ -16,14 +16,14 @@ The later Ubuntu Server / TofuBox integration is outside the current project sco
 
 ## Development environment
 
-| Component | Verified version |
-| --- | --- |
-| Docker CLI | 29.1.3 |
-| Docker Compose | 2.40.3-desktop.1 |
-| WSL | 2 |
-| Home Assistant | 2026.12.2 |
-| ESPHome | 2026.11.3 |
-| ESP-IDF (resolved configuration) | 5.5.6 |
+| Component                        | Verified version |
+|----------------------------------|------------------|
+| Docker CLI                       | 29.1.3           |
+| Docker Compose                   | 2.40.3-desktop.1 |
+| WSL                              | 2                |
+| Home Assistant                   | 2026.12.2        |
+| ESPHome                          | 2026.11.3        |
+| ESP-IDF (resolved configuration) | 5.5.6            |
 
 The verified application versions above were obtained from running containers. Version-specific image tags are recommended; a restart using those tags has not yet been confirmed.
 
