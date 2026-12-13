@@ -33,3 +33,14 @@ binary_sensor:
       inverted: false
     filters:
       - delayed_on_off: 50ms
+
+  - platform: gpio
+    name: "Window Contact 2"
+    id: window_contact_2
+    device_class: window
+    pin:
+      number: GPIO26
+      mode: INPUT
+      inverted: false
+    filters:
+      - delayed_on_off: 50ms

@@ -10,9 +10,11 @@ ESP32-based IoT project for monitoring two windows and indoor temperature and hu
 - [x] Initial ESPHome configuration validated.
 - [x] Firmware compilation and initial USB installation.
 - [x] Wi-Fi, encrypted native API and Home Assistant integration.
-- [x] Two encrypted OTA uploads verified.
+- [x] Four encrypted OTA uploads verified, including both sensor firmware extensions.
 - [x] Independent USB power test reported successful; exact adapter and long-term operation remain unverified.
-- [ ] Window contacts, SHT31, automation and notification service.
+- [x] Two independent reed contacts wired and functionally tested in ESPHome and Home Assistant.
+- [ ] SHT31, automation and notification service.
+- [ ] Full acceptance testing and long-term stability at the final installation site.
 
 The later Ubuntu Server / TofuBox integration is outside the current project scope.
 
@@ -92,7 +94,7 @@ For the initial USB installation, open [ESPHome Web](https://web.esphome.io/) in
 
 Use the serial logs to verify Wi-Fi connectivity. The FireBeetle ESP32-E requires a 2.4 GHz network; a 5 GHz-only SSID caused the initial connection failure. After changing local secrets, copy them to the runtime directory, rebuild and flash the corrected firmware.
 
-Once the device is online, use the wireless logs in ESPHome Device Builder to confirm the device IP address and native API encryption. In Home Assistant, add the ESPHome integration using the device IP, port 6053 and the existing API encryption key. The test device is named Smart Window and assigned to Kitchen. No sensor entities are expected yet.
+Once the device is online, use the wireless logs in ESPHome Device Builder to confirm the device IP address and native API encryption. In Home Assistant, add the ESPHome integration using the device IP, port 6053 and the existing API encryption key. The test device is named Smart Window and assigned to Kitchen. The current firmware exposes `Window Contact 1` and `Window Contact 2`.
 
 For later updates, copy any changed configuration to the runtime directory and compile first. Set the current device IP locally (example placeholder below):
 
@@ -101,7 +103,24 @@ $deviceIp = "YOUR_ESP32_IP"
 docker compose exec esphome esphome upload /config/smart-window.yaml --device $deviceIp
 ```
 
-Two encrypted OTA uploads on port 3232 succeeded (3.73 s and 4.77 s tool-reported total update time). Keep the device powered during updates and check network and Home Assistant availability after reboot. The separate power test was reported successful; a post-final-reboot Home Assistant check and long-term stability test remain open.
+Four encrypted OTA uploads on port 3232 succeeded (3.73 s, 4.77 s, 4.74 s and 4.87 s tool-reported total update times). Keep the device powered during updates and check network and Home Assistant availability after reboot. The separate power test was reported successful; Home Assistant reconnected after the latest sensor firmware update; targeted outage recovery and long-term stability tests remain open.
+
+## Window contacts
+
+| Signal           | GPIO        | Breadboard node | Jumper |
+|------------------|-------------|-----------------|--------|
+| Window Contact 1 | GPIO25 / D2 | a10–e10         | Yellow |
+| Window Contact 2 | GPIO26 / D3 | a20–e20         | Orange |
+
+Both circuits use a separate 10 kΩ external pull-up to 3.3 V and a reed switch to common GND. Internal pull-ups are disabled; both sensors use `mode: INPUT`, `inverted: false`, `device_class: window` and `delayed_on_off: 50ms`. A magnet next to the switch is expected to produce LOW / OFF / Closed; removing it produces HIGH / ON / Open. Disconnect USB power before rewiring.
+
+After deploying the YAML source, validate, compile, upload and monitor wireless logs:
+
+```powershell
+docker compose exec esphome esphome logs /config/smart-window.yaml --device $deviceIp
+```
+
+On 2026-12-13 both sensors reported repeated independent ON/OFF transitions in ESPHome and were visible in Home Assistant with different states. The latest build reported 44,124 bytes RAM (24.4%) and 744,519 bytes application flash (40.6%); its OTA upload completed in 4.87 seconds. Full four-state acceptance testing in Home Assistant, final cable length, response time and long-term stability remain open. No electrical measurements were performed.
 
 ## Documentation
 
