@@ -8,8 +8,10 @@ ESP32-based IoT project for monitoring two windows and indoor temperature and hu
 - [x] FireBeetle ESP32-E USB serial interface detected (CH340K).
 - [x] Home Assistant initial setup completed (TofuHome).
 - [x] Initial ESPHome configuration validated.
-- [ ] Firmware compilation and initial USB installation.
-- [ ] Wi-Fi, encrypted native API and OTA verification.
+- [x] Firmware compilation and initial USB installation.
+- [x] Wi-Fi, encrypted native API and Home Assistant integration.
+- [x] Two encrypted OTA uploads verified.
+- [x] Independent USB power test reported successful; exact adapter and long-term operation remain unverified.
 - [ ] Window contacts, SHT31, automation and notification service.
 
 The later Ubuntu Server / TofuBox integration is outside the current project scope.
@@ -25,7 +27,7 @@ The later Ubuntu Server / TofuBox integration is outside the current project sco
 | ESPHome                          | 2026.11.3        |
 | ESP-IDF (resolved configuration) | 5.5.6            |
 
-The verified application versions above were obtained from running containers. Version-specific image tags are recommended; a restart using those tags has not yet been confirmed.
+The verified application versions above were obtained from running containers. Version-specific image tags were successfully deployed on 2026-12-13. The local `.env` must match the pinned versions in `.env.example`.
 
 ## Local setup (Windows PowerShell)
 
@@ -74,7 +76,32 @@ docker compose exec esphome esphome config /config/smart-window.yaml
 
 Expected result: `INFO Configuration is valid!` (confirmed on 2026-12-12).
 
-The initial configuration enables debug logging, Wi-Fi, native API encryption and encrypted OTA configuration. Live connectivity and firmware updates have not yet been verified.
+The initial configuration enables debug logging, Wi-Fi, native API encryption and encrypted OTA configuration. Live connectivity, API encryption and encrypted OTA updates were verified on 2026-12-13.
+
+## Build, first installation and OTA updates
+
+Compile the deployed configuration in the ESPHome container:
+
+```powershell
+docker compose exec esphome esphome compile /config/smart-window.yaml
+```
+
+The first successful build reported 24.3% DRAM and 39.9% application partition usage. Build artifacts are available under `data/esphome/.esphome/build/smart-window/build/`. They may contain credentials; do not commit or distribute them.
+
+For the initial USB installation, open [ESPHome Web](https://web.esphome.io/) in Chrome or Edge, connect to the Windows serial port, and install `firmware.factory.bin` using the custom installation option. Do not select the generic first-use firmware. The factory image includes the bootloader and partition table.
+
+Use the serial logs to verify Wi-Fi connectivity. The FireBeetle ESP32-E requires a 2.4 GHz network; a 5 GHz-only SSID caused the initial connection failure. After changing local secrets, copy them to the runtime directory, rebuild and flash the corrected firmware.
+
+Once the device is online, use the wireless logs in ESPHome Device Builder to confirm the device IP address and native API encryption. In Home Assistant, add the ESPHome integration using the device IP, port 6053 and the existing API encryption key. The test device is named Smart Window and assigned to Kitchen. No sensor entities are expected yet.
+
+For later updates, copy any changed configuration to the runtime directory and compile first. Set the current device IP locally (example placeholder below):
+
+```powershell
+$deviceIp = "YOUR_ESP32_IP"
+docker compose exec esphome esphome upload /config/smart-window.yaml --device $deviceIp
+```
+
+Two encrypted OTA uploads on port 3232 succeeded (3.73 s and 4.77 s tool-reported total update time). Keep the device powered during updates and check network and Home Assistant availability after reboot. The separate power test was reported successful; a post-final-reboot Home Assistant check and long-term stability test remain open.
 
 ## Documentation
 
