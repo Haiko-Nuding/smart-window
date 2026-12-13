@@ -21,3 +21,15 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+
+binary_sensor:
+  - platform: gpio
+    name: "Window Contact 1"
+    id: window_contact_1
+    device_class: window
+    pin:
+      number: GPIO25
+      mode: INPUT
+      inverted: false
+    filters:
+      - delayed_on_off: 50ms
