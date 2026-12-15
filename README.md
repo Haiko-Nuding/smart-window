@@ -1,49 +1,41 @@
 # Smart Window
 
-ESP32-based IoT project for monitoring two windows and indoor temperature and humidity. Home Assistant handles automation; a custom notification service is planned.
+ESP32-based IoT project for monitoring two windows and indoor temperature and humidity. Home Assistant provides the central entity registry, history and visualization. A custom Python application and interactive notification workflow are planned.
 
-## Project status
+## Status — 16 December 2026
 
-- [x] Local Home Assistant and ESPHome containers deployed on Windows.
-- [x] FireBeetle ESP32-E USB serial interface detected (CH340K).
-- [x] Home Assistant initial setup completed (TofuHome).
-- [x] Initial ESPHome configuration validated.
-- [x] Firmware compilation and initial USB installation.
-- [x] Wi-Fi, encrypted native API and Home Assistant integration.
-- [x] Four encrypted OTA uploads verified, including both sensor firmware extensions.
-- [x] Independent USB power test reported successful; exact adapter and long-term operation remain unverified.
-- [x] Two independent reed contacts wired and functionally tested in ESPHome and Home Assistant.
-- [ ] SHT31, automation and notification service.
-- [ ] Full acceptance testing and long-term stability at the final installation site.
+- Two independent FireBeetle ESP32-E nodes are integrated into Home Assistant: Kitchen (01) and Living Room (02).
+- Both reed contacts passed individual functional tests. GPIO25 is used on both nodes; changing node 02 from GPIO26 resolved the observed issue, without establishing the underlying physical cause.
+- SHT31 firmware is installed on both nodes; Home Assistant exposes six entities. Physical SHT31 wiring, I²C detection and actual climate readings are still pending.
+- Floorplan 3D v0.13.0 is installed in the main Home Assistant instance. The private floorplan v0.5 was imported and all six sensor assignments were shown in the planner.
+- The Living Room reed contact was reported to close the corresponding digital window in the 3D view. A video was recorded; its link and independent review are pending. The Kitchen 3D live test remains open.
+- Custom Python logic, notifications, dashboard completion, final mounting and combined acceptance tests remain planned.
 
-The later Ubuntu Server / TofuBox integration is outside the current project scope.
+The later Ubuntu Server / TofuBox deployment is outside the current project scope.
 
 ## Development environment
 
-| Component                        | Verified version |
-|----------------------------------|------------------|
-| Docker CLI                       | 29.1.3           |
-| Docker Compose                   | 2.40.3-desktop.1 |
-| WSL                              | 2                |
-| Home Assistant                   | 2026.12.2        |
-| ESPHome                          | 2026.11.3        |
-| ESP-IDF (resolved configuration) | 5.5.6            |
-
-The verified application versions above were obtained from running containers. Version-specific image tags were successfully deployed on 2026-12-13. The local `.env` must match the pinned versions in `.env.example`.
+| Component                                 | Version          |
+|-------------------------------------------|------------------|
+| Docker CLI                                | 29.1.3           |
+| Docker Compose                            | 2.40.3-desktop.1 |
+| WSL                                       | 2                |
+| Home Assistant                            | 2026.12.2        |
+| ESPHome                                   | 2026.11.3        |
+| ESP-IDF (previous resolved configuration) | 5.5.6            |
+| Floorplan 3D                              | 0.13.0           |
 
 ## Local setup (Windows PowerShell)
 
-Run the commands from the repository root with Docker Desktop running in Linux-container mode. On a fresh checkout, create the local environment file:
+From the repository root, with Docker Desktop running Linux containers, create the local environment file on a fresh checkout:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Review `.env` before starting the services. The recommended image versions are `HA_VERSION=2026.12.2` and `ESPHOME_VERSION=2026.11.3`, with `TZ=Europe/Zurich`.
+Review `.env` before starting services. Use `HA_VERSION=2026.12.2`, `ESPHOME_VERSION=2026.11.3` and `TZ=Europe/Zurich`.
 
 ```powershell
-docker compose config
-docker compose pull
 docker compose up -d
 docker compose ps
 ```
@@ -51,77 +43,71 @@ docker compose ps
 - Home Assistant: <http://localhost:8123>
 - ESPHome Device Builder: <http://localhost:6052>
 
-Both web interfaces are bound to localhost. Runtime data is persisted in `data/` through bind mounts and is excluded from Git.
+Both web interfaces are bound to localhost. Runtime data is persisted in `data/` and must remain outside Git.
 
-## ESPHome configuration
+## Firmware configuration
 
-The `esphome/` directory contains the source configuration. The container uses `data/esphome/`, mounted at `/config`. Edit the source files first and copy them into the runtime directory before validation or compilation.
+| Setting                      | Smart Window 01                | Smart Window 02                |
+|------------------------------|--------------------------------|--------------------------------|
+| Source file                  | `esphome/smart-window-01.yaml` | `esphome/smart-window-02.yaml` |
+| Hostname                     | `smart-window-01.local`        | `smart-window-02.local`        |
+| Home Assistant area          | Kitchen                        | Living Room                    |
+| API key reference            | `api_encryption_key_01`        | `api_encryption_key_02`        |
+| Window contact               | GPIO25 / D2                    | GPIO25 / D2                    |
+| I²C SDA / SCL                | GPIO21 / GPIO22                | GPIO21 / GPIO22                |
+| I²C frequency                | 50 kHz                         | 50 kHz                         |
+| SHT31 configured address     | `0x44`                         | `0x44`                         |
+| Climate measurement interval | 30 s                           | 30 s                           |
 
-On a fresh checkout, create `esphome/secrets.yaml` from `esphome/secrets.example.yaml`. Fill in your own 2.4 GHz Wi-Fi credentials and a randomly generated 32-byte Base64 API encryption key. Never commit the real secrets, generated firmware or runtime data.
+Each reed contact uses an external 10 kΩ pull-up to 3.3 V and switches the signal to GND. Internal pull-ups are disabled; `inverted: false` and `delayed_on_off: 50ms` are retained. A closed reed switch produces LOW / OFF / Closed. Disconnect power before rewiring.
 
-Check that local secrets are ignored and not tracked:
-
-```powershell
-git check-ignore -v esphome/secrets.yaml data/esphome/secrets.yaml .env
-git ls-files -- esphome/secrets.yaml data/esphome/secrets.yaml .env
-```
-
-The second command should return no output.
-
-Deploy and validate the configuration:
-
-```powershell
-Copy-Item esphome/smart-window.yaml data/esphome/smart-window.yaml
-Copy-Item esphome/secrets.yaml data/esphome/secrets.yaml
-docker compose exec esphome esphome config /config/smart-window.yaml
-```
-
-Expected result: `INFO Configuration is valid!` (confirmed on 2026-12-12).
-
-The initial configuration enables debug logging, Wi-Fi, native API encryption and encrypted OTA configuration. Live connectivity, API encryption and encrypted OTA updates were verified on 2026-12-13.
-
-## Build, first installation and OTA updates
-
-Compile the deployed configuration in the ESPHome container:
+On a fresh checkout, create `esphome/secrets.yaml` from `esphome/secrets.example.yaml`. Supply your Wi-Fi credentials and two independently generated 32-byte Base64 API encryption keys. The two key names above must be present in the example file as placeholders, not real keys. Copy the private secrets file to the runtime directory when creating or changing secrets:
 
 ```powershell
-docker compose exec esphome esphome compile /config/smart-window.yaml
+Copy-Item esphome/secrets.yaml data/esphome/secrets.yaml -Force
 ```
 
-The first successful build reported 24.3% DRAM and 39.9% application partition usage. Build artifacts are available under `data/esphome/.esphome/build/smart-window/build/`. They may contain credentials; do not commit or distribute them.
+## Firmware update workflow
 
-For the initial USB installation, open [ESPHome Web](https://web.esphome.io/) in Chrome or Edge, connect to the Windows serial port, and install `firmware.factory.bin` using the custom installation option. Do not select the generic first-use firmware. The factory image includes the bootloader and partition table.
-
-Use the serial logs to verify Wi-Fi connectivity. The FireBeetle ESP32-E requires a 2.4 GHz network; a 5 GHz-only SSID caused the initial connection failure. After changing local secrets, copy them to the runtime directory, rebuild and flash the corrected firmware.
-
-Once the device is online, use the wireless logs in ESPHome Device Builder to confirm the device IP address and native API encryption. In Home Assistant, add the ESPHome integration using the device IP, port 6053 and the existing API encryption key. The test device is named Smart Window and assigned to Kitchen. The current firmware exposes `Window Contact 1` and `Window Contact 2`.
-
-For later updates, copy any changed configuration to the runtime directory and compile first. Set the current device IP locally (example placeholder below):
+Edit the source YAML first, then copy it into the ESPHome runtime directory. For node 02:
 
 ```powershell
-$deviceIp = "YOUR_ESP32_IP"
-docker compose exec esphome esphome upload /config/smart-window.yaml --device $deviceIp
+Copy-Item esphome/smart-window-02.yaml data/esphome/smart-window-02.yaml -Force
+docker compose exec esphome esphome compile /config/smart-window-02.yaml
+docker compose exec esphome esphome upload /config/smart-window-02.yaml --device smart-window-02.local
 ```
 
-Four encrypted OTA uploads on port 3232 succeeded (3.73 s, 4.77 s, 4.74 s and 4.87 s tool-reported total update times). Keep the device powered during updates and check network and Home Assistant availability after reboot. The separate power test was reported successful; Home Assistant reconnected after the latest sensor firmware update; targeted outage recovery and long-term stability tests remain open.
+Run the upload only after a successful compile. Use `01` in both file names and the hostname for node 01. If mDNS fails, use the device's current IP address. Keep power connected during OTA.
 
-## Window contacts
-
-| Signal           | GPIO        | Breadboard node | Jumper |
-|------------------|-------------|-----------------|--------|
-| Window Contact 1 | GPIO25 / D2 | a10–e10         | Yellow |
-| Window Contact 2 | GPIO26 / D3 | a20–e20         | Orange |
-
-Both circuits use a separate 10 kΩ external pull-up to 3.3 V and a reed switch to common GND. Internal pull-ups are disabled; both sensors use `mode: INPUT`, `inverted: false`, `device_class: window` and `delayed_on_off: 50ms`. A magnet next to the switch is expected to produce LOW / OFF / Closed; removing it produces HIGH / ON / Open. Disconnect USB power before rewiring.
-
-After deploying the YAML source, validate, compile, upload and monitor wireless logs:
+To check runtime logs:
 
 ```powershell
-docker compose exec esphome esphome logs /config/smart-window.yaml --device $deviceIp
+docker compose exec esphome esphome logs /config/smart-window-02.yaml --device smart-window-02.local
 ```
 
-On 2026-12-13 both sensors reported repeated independent ON/OFF transitions in ESPHome and were visible in Home Assistant with different states. The latest build reported 44,124 bytes RAM (24.4%) and 744,519 bytes application flash (40.6%); its OTA upload completed in 4.87 seconds. Full four-state acceptance testing in Home Assistant, final cable length, response time and long-term stability remain open. No electrical measurements were performed.
+For first installation over USB, use ESPHome Web (<https://web.esphome.io/>) and the appropriate `firmware.factory.bin` under `data/esphome/.esphome/build/<node>/build/`. The factory firmware includes credentials; never publish build artifacts. The 2.4 GHz Wi-Fi connection, native API encryption and encrypted OTA were demonstrated during implementation.
+
+## SHT31 wiring (planned physical completion)
+
+| Sensor lead | Adapter lead | Connection          |
+|-------------|--------------|---------------------|
+| Red         | Violet       | 3V3 / positive rail |
+| Black       | Grey         | GND / negative rail |
+| Green       | Green        | GPIO21 / SDA        |
+| Yellow      | Blue         | GPIO22 / SCL        |
+
+Verify the lead assignment on both actual sensors before connecting. Solder and insulate each joint separately with power disconnected. The I²C scan and measured values must be checked after assembly. Both sensors use separate buses; the configured address still requires a hardware check. A second independent connection setup is required for simultaneous operation.
+
+## Digital twin
+
+The apartment model was derived from a one-off Dreame L40 Ultra CE LiDAR export and refined into a Floorplan 3D JSON plan. The separate TestHome environment was used for modeling before importing the confirmed geometry into the main instance. Dreame cloud access is not required at runtime.
+
+To reproduce the integration manually, obtain the trusted Floorplan 3D v0.13.0 source from <https://github.com/Rafail-Mathiou/ha-floorplan-3d>, then copy only `custom_components/floorplan_3d` to `data/homeassistant/custom_components/`, restart the `homeassistant` service, and add the integration from Settings > Devices & services. Import a local plan in the planner and bind the six entities to the relevant rooms and windows. The actual plan and live entity assignments are private runtime data; export a private JSON backup after saving. The geometry is approximate, not an architectural survey.
+
+## Security and version control
+
+Do not commit `.env`, real secrets, firmware binaries, `data/`, HA backups, private floorplan exports, raw Dreame output or tokens. Review staged files before committing. Keep the Dreame exporter and its cloud credentials outside this repository.
 
 ## Documentation
 
-The German-language school project report, hardware photos and test evidence are maintained in the separate IoT documentation repository. This README describes the technical implementation and reproducible setup.
+The German-language RST school report and evidence are maintained in the separate IoT documentation repository. The current documentation checkpoint is v0.7.9; hardware completion, software design and acceptance testing are not yet finished.
