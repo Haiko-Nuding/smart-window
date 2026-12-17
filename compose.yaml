@@ -40,6 +40,8 @@ services:
       HA_TOKEN: ${HA_TOKEN:-}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-18000}:8000"
+    volumes:
+      - ./data/backend:/app/data
     networks:
       - smart-window-network
 
