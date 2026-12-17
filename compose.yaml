@@ -29,6 +29,34 @@ services:
     networks:
       - smart-window-network
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      HA_BASE_URL: ${HA_BASE_URL:-http://homeassistant:8123}
+      HA_TOKEN: ${HA_TOKEN:-}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-18000}:8000"
+    networks:
+      - smart-window-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-18080}:5173"
+    depends_on:
+      - backend
+    networks:
+      - smart-window-network
+
 networks:
   smart-window-network:
     driver: bridge
