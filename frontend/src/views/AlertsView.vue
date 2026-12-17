@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
+import { useMonitoring, formatStamp } from '../services/monitoring'
+const {snapshot,active,history,monitorError,actionError,acting,mutate,refresh} = useMonitoring(true)
+const alertLabels = {normal:'Temperaturwarnung',critical:'Kritische Temperaturwarnung',evening:'Fenstererinnerung',outage:'Sensor- oder Verbindungsausfall'}
+function roomName(id: string) { return snapshot.value?.rooms.find(r=>r.room_id===id)?.name ?? id }
+function override(id: string, enable: boolean) { return mutate(`/rooms/${encodeURIComponent(id)}/override`,enable?'PUT':'DELETE') }
 interface MonitoringSettings {
   enabled: boolean
   evening_enabled: boolean
@@ -56,7 +61,7 @@ async function request(method: 'GET' | 'PUT') {
     if (disposed) return
     settings.value = { ...result, reminder_time: result.reminder_time.slice(0, 5), override_end_time: result.override_end_time.slice(0, 5) }
     saved.value = JSON.stringify(settings.value)
-    if (method === 'PUT') success.value = 'Einstellungen gespeichert.'
+    if (method === 'PUT') { success.value = 'Einstellungen gespeichert.'; void refresh() }
   } catch (err) {
     if (!disposed) error.value = abort.signal.aborted ? 'Zeitüberschreitung. Bitte erneut versuchen.' : `Einstellungen konnten nicht ${method === 'GET' ? 'geladen' : 'gespeichert'} werden (${err instanceof Error ? err.message : 'unbekannter Fehler'}).`
   } finally {
@@ -78,18 +83,47 @@ onUnmounted(() => { disposed = true; controller?.abort() })
   <section class="sw-view" aria-labelledby="alerts-title">
     <div class="sw-section-heading"><div><p class="sw-eyebrow">ÜBERWACHUNG</p><h2 id="alerts-title">Warnlogik</h2></div></div>
     <p class="sw-view-intro">Deine Regeln für Fenster und Raumklima.</p>
-    <div class="sw-alert" role="status"><strong>Überwachung noch nicht in Betrieb</strong><p>Die Einstellungen werden bereits gespeichert. Die automatische Warnungsauslösung, Fensterhistorie, Nachtausnahmen und Push-Benachrichtigungen folgen im nächsten Entwicklungsschritt.</p></div>
+    <p v-if="monitorError" class="sw-alert" role="alert">Überwachungsstatus nicht verfügbar: {{ monitorError }}</p>
+    <p v-if="actionError" class="sw-alert" role="alert">{{ actionError }}</p>
+    <p v-if="snapshot && !snapshot.enabled" class="sw-alert">Überwachung deaktiviert.</p>
+    <p v-if="snapshot && snapshot.rooms.some(r=>!r.fresh)" class="sw-alert">Mindestens ein Monitoring-Zustand ist nicht aktuell.</p>
+    <h3 class="section-title">Aktuelle Meldungen</h3>
+    <p v-if="!snapshot" class="hint">Warnstatus nicht bestätigt.</p>
+    <p v-else-if="!active.length" class="hint">Keine gespeicherten aktiven Warnungen.</p>
+    <div class="settings-grid">
+      <article v-for="event in active" :key="event.id" class="settings-card alert-event" :class="event.severity">
+        <h3>{{ alertLabels[event.kind] }}</h3>
+        <p class="hint">{{ roomName(event.room_id) }} · {{ formatStamp(event.created_at) }}</p>
+        <p v-if="event.payload.temperature_c != null">Temperatur bei Auslösung: {{ event.payload.temperature_c.toFixed(2) }} °C</p>
+        <button class="sw-refresh" :disabled="acting || !!event.acknowledged_at" @click="mutate(`/alerts/${encodeURIComponent(event.id)}/acknowledge`,'POST')">{{ event.acknowledged_at ? 'Bestätigt' : 'Warnung bestätigen' }}</button>
+      </article>
+    </div>
+    <h3 class="section-title">Nachtausnahmen</h3>
+    <div v-if="snapshot" class="settings-grid">
+      <article v-for="room in snapshot.rooms" :key="room.room_id" class="settings-card">
+        <h3>{{ room.name }}</h3>
+        <p class="hint">{{ room.override_active ? 'Erlaubt bis '+formatStamp(room.suppressed_until) : 'Keine Nachtausnahme' }}</p>
+        <p class="hint">Geräteüberwachung bleibt bei aktivierter Überwachung eingeschaltet.</p>
+        <button class="sw-refresh" :disabled="acting" @click="override(room.room_id,!room.override_active)">{{ room.override_active ? 'Ausnahme beenden' : 'Für diese Nacht erlauben' }}</button>
+      </article>
+    </div>
+    <details v-if="snapshot" class="settings-card event-history">
+      <summary>Meldungshistorie (letzte 100)</summary>
+      <p v-if="!history.length" class="hint">Noch keine Ereignisse.</p>
+      <div v-for="event in history" :key="event.id" class="history-entry">
+        <strong>{{ alertLabels[event.kind] }} · {{ roomName(event.room_id) }}</strong>
+        <p class="hint">{{ formatStamp(event.created_at) }} · {{ event.resolved_at ? 'Aufgelöst '+formatStamp(event.resolved_at) : 'Aktiv' }}{{ event.acknowledged_at ? ' · Bestätigt' : '' }}</p>
+      </div>
+    </details>
     <p v-if="error" class="sw-alert" role="alert">{{ error }}</p>
     <p v-if="busy && !settings" role="status">Einstellungen werden geladen …</p>
     <button v-if="!settings && !busy" class="sw-refresh" @click="request('GET')">Erneut laden</button>
     <form v-if="settings" @submit.prevent="request('PUT')">
       <fieldset class="settings-fields" :disabled="busy">
         <article class="settings-card master">
-          <label class="toggle-row"><span><strong>Überwachung</strong><small>{{ settings.enabled ? 'Aktivierung vorgesehen' : 'Deaktivierung vorgesehen' }}</small></span><input v-model="settings.enabled" type="checkbox" role="switch" /></label>
-          <p class="hint">Legt fest, ob die spätere Warning Engine aktiv sein soll.</p>
+          <label class="toggle-row"><span><strong>Überwachung</strong><small>{{ settings.enabled ? 'Aktiviert' : 'Deaktiviert' }}</small></span><input v-model="settings.enabled" type="checkbox" role="switch" /></label>
+          <p class="hint">Änderungen werden nach dem Speichern beim nächsten Monitoring-Zyklus übernommen.</p>
         </article>
-        <h3 class="section-title">Aktuelle Meldungen</h3>
-        <article class="settings-card"><p class="hint">Noch keine Meldungs-API verfügbar. Der Warnstatus kann derzeit nicht ermittelt werden.</p></article>
         <h3 class="section-title">Einstellungen</h3>
         <div class="settings-grid">
           <article class="settings-card">
@@ -114,7 +148,7 @@ onUnmounted(() => { disposed = true; controller?.abort() })
             <p class="hint">Temperaturanstieg über die normale Grenze vor automatischer Rücksetzung.</p>
           </article>
           <article class="settings-card">
-            <h3>Nachtausnahme</h3><p class="hint">Standard-Endzeit für zukünftige Ausnahmen pro Raum. Hier wird noch keine Ausnahme aktiviert.</p>
+            <h3>Nachtausnahme</h3><p class="hint">Standard-Endzeit für neue Ausnahmen pro Raum. Bestehende Ausnahmen bleiben unverändert.</p>
             <label class="field">Ende der Ausnahme<input v-model="settings.override_end_time" type="time" step="60" required /></label>
           </article>
         </div>
@@ -152,4 +186,10 @@ onUnmounted(() => { disposed = true; controller?.abort() })
 .save { min-height: 48px; padding: 12px; border: 0; border-radius: 12px; background: var(--sw-burnt); color: white; font-weight: 750; cursor: pointer; }
 button:disabled, fieldset:disabled { opacity: .65; cursor: not-allowed; }
 @media (min-width: 640px) { .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .actions { grid-template-columns: 1fr 1fr; } }
+.alert-event.warning { background: var(--sw-unknown-bg, #FFF4DD); }
+.alert-event.critical { background: var(--sw-closed-bg, #FDECEC); }
+.alert-event button, .settings-card > button { margin-top: 12px; min-height:44px; }
+.event-history { margin: 18px 0; }
+.event-history summary { cursor:pointer; font-weight:700; }
+.history-entry { padding: 12px 0; border-top:1px solid var(--sw-border); }
 </style>

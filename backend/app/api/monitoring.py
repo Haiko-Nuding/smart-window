@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Query
 from app.config import ROOMS
 from app.storage.database import connection
@@ -13,8 +14,24 @@ def rows(query, params=()):
 
 @router.get('/monitoring')
 def monitoring():
-    states = rows('SELECT room_id,payload FROM alert_states ORDER BY room_id')
-    return {'rooms': [{'room_id': r['room_id'], **json.loads(r['payload'])} for r in states]}
+    now = datetime.now(timezone.utc)
+    with connection() as db:
+        db.row_factory = sqlite3.Row
+        db.execute('BEGIN')
+        states = {r['room_id']: json.loads(r['payload']) for r in db.execute('SELECT room_id,payload FROM alert_states')}
+        overrides = {r['room_id']: dict(r) for r in db.execute('SELECT * FROM room_overrides')}
+        settings = json.loads(db.execute('SELECT payload FROM settings WHERE id=1').fetchone()[0])
+        result = []
+        for room_id, config in ROOMS.items():
+            state = states.get(room_id, {})
+            override = overrides.get(room_id)
+            until = override['suppressed_until'] if override else None
+            active = bool(until and datetime.fromisoformat(until) > now)
+            last = state.get('last_sample')
+            fresh = bool(last and 0 <= (now-datetime.fromisoformat(last)).total_seconds() <= 15)
+            count = db.execute('SELECT COUNT(*) FROM alert_events WHERE room_id=? AND resolved_at IS NULL',(room_id,)).fetchone()[0]
+            result.append({'room_id':room_id, 'name':config['name'], **state, 'fresh':fresh, 'override_active':active, 'suppressed_until':until if active else None, 'active_alert_count':count})
+    return {'rooms':result,'enabled':settings['enabled'],'checked_at':now.isoformat()}
 
 @router.get('/alerts')
 def alerts(limit: int = Query(100, ge=1, le=500)):

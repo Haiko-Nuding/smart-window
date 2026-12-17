@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 
+import { useMonitoring, formatStamp, duration } from '../services/monitoring';
+const {snapshot, monitorError, refresh: refreshMonitoring} = useMonitoring();
+const monitorRoom = (id: string) => snapshot.value?.rooms.find(r=>r.room_id===id);
+function currentDuration(id: string): string {
+  const r=monitorRoom(id);
+  if (!r?.fresh || r.timing_uncertain || !r.opened_at || !snapshot.value) return 'Unbekannt';
+  return duration((Date.parse(snapshot.value.checked_at)-Date.parse(r.opened_at))/1000);
+}
 interface HealthResponse {
   service: string;
   status: string;
@@ -181,7 +189,7 @@ onUnmounted(() => {
         class="sw-refresh"
         type="button"
         :disabled="loading"
-        @click="refreshData"
+        @click="refreshData(); refreshMonitoring()"
         aria-label="Sensordaten aktualisieren"
         :aria-busy="loading"
       >
@@ -305,6 +313,20 @@ onUnmounted(() => {
               >
             </div>
           </div>
+          <div class="sw-window-history">
+            <template v-if="monitorRoom(room.id)?.fresh && !stale && monitorRoom(room.id)?.last_window === room.window && room.window !== 'unknown'">
+              <p v-if="room.window === 'open'">Geöffnet seit: <strong>{{ monitorRoom(room.id)?.timing_uncertain ? 'Unbekannt' : formatStamp(monitorRoom(room.id)?.opened_at) }}</strong></p>
+              <p v-else>Zuletzt geöffnet: <strong>{{ formatStamp(monitorRoom(room.id)?.last_opened_at) }}</strong></p>
+              <p>{{ room.window === 'open' ? 'Öffnungsdauer' : 'Letzte Öffnungsdauer' }}: <strong>{{ room.window === 'open' ? currentDuration(room.id) : duration(monitorRoom(room.id)?.last_open_duration) }}</strong></p>
+            </template>
+            <p v-else>Fensterhistorie derzeit nicht bestätigt.</p>
+            <template v-if="monitorRoom(room.id)?.fresh && !stale">
+              <p v-if="monitorRoom(room.id)?.override_active">Nachtausnahme bis <strong>{{ formatStamp(monitorRoom(room.id)?.suppressed_until) }}</strong></p>
+              <p v-if="(monitorRoom(room.id)?.active_alert_count ?? 0) > 0"><RouterLink to="/alerts">{{ monitorRoom(room.id)?.active_alert_count }} aktive Meldung(en)</RouterLink></p>
+              <p v-else>{{ snapshot?.enabled ? 'Keine gespeicherten aktiven Warnungen' : 'Überwachung deaktiviert' }}</p>
+            </template>
+            <p v-else>Warnstatus nicht bestätigt{{ monitorError ? ' – Abruf fehlgeschlagen' : '' }}.</p>
+          </div>
           <div class="sw-room-foot">
             <span class="sw-dot" :class="room.data_status"></span
             >{{ dataLabels[room.data_status] }}
@@ -322,3 +344,10 @@ onUnmounted(() => {
     </footer>
   </section>
 </template>
+
+<style scoped>
+.sw-window-history { border-top:1px solid var(--sw-border); margin-top:14px; padding-top:8px; font-size:.82rem; color:var(--sw-muted); }
+.sw-window-history p { margin:6px 0; }
+.sw-window-history strong { color:var(--sw-ink); }
+.sw-window-history a { color:var(--sw-burnt); }
+</style>
