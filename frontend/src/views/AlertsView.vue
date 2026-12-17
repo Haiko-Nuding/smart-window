@@ -1,31 +1,155 @@
 <script setup lang="ts">
-const features = [
-  { id: 'reminder', name: 'Fenstererinnerung', description: 'Abendliche Erinnerung bei geöffneten Fenstern.' },
-  { id: 'temperature', name: 'Temperaturwarnung', description: 'Normale und kritische Temperaturgrenzen.' },
-  { id: 'device', name: 'Geräteüberwachung', description: 'Erkennung fehlender oder nicht erreichbarer Sensoren.' },
-  { id: 'push', name: 'Benachrichtigungen', description: 'Web Push und Zustellstatus.' },
-]
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+
+interface MonitoringSettings {
+  enabled: boolean
+  evening_enabled: boolean
+  reminder_time: string
+  normal_temperature_c: number
+  critical_temperature_c: number
+  normal_delay_seconds: number
+  critical_delay_seconds: number
+  outage_delay_seconds: number
+  hysteresis_c: number
+  override_end_time: string
+}
+
+const settings = ref<MonitoringSettings | null>(null)
+const saved = ref('')
+const busy = ref(false)
+const error = ref('')
+const success = ref('')
+let controller: AbortController | undefined
+let disposed = false
+const dirty = computed(() => !!settings.value && JSON.stringify(settings.value) !== saved.value)
+const validation = computed(() => {
+  const s = settings.value
+  if (!s) return ''
+  const fields = [
+    [s.normal_temperature_c, 5, 35], [s.critical_temperature_c, 0, 34],
+    [s.normal_delay_seconds, 5, 3600], [s.critical_delay_seconds, 5, 3600],
+    [s.outage_delay_seconds, 5, 3600], [s.hysteresis_c, 0.01, 5]
+  ]
+  if (fields.some(([v, min, max]) => typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max)) return 'Bitte alle Zahlenfelder innerhalb der angegebenen Grenzen ausfüllen.'
+  if (![s.normal_delay_seconds, s.critical_delay_seconds, s.outage_delay_seconds].every(Number.isInteger)) return 'Wartezeiten müssen ganze Sekunden sein.'
+  if (s.critical_temperature_c >= s.normal_temperature_c) return 'Die kritische Temperaturgrenze muss tiefer als die normale sein.'
+  if (s.critical_delay_seconds > s.normal_delay_seconds) return 'Die kritische Wartezeit darf nicht länger als die normale sein.'
+  if (![s.reminder_time, s.override_end_time].every(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return 'Bitte gültige Uhrzeiten eingeben.'
+  return ''
+})
+
+async function request(method: 'GET' | 'PUT') {
+  if (busy.value || disposed) return
+  if (method === 'PUT' && (!settings.value || validation.value || !dirty.value)) return
+  busy.value = true
+  error.value = ''; success.value = ''
+  const abort = new AbortController()
+  controller = abort
+  const timeout = setTimeout(() => abort.abort(), 10000)
+  try {
+    const response = await fetch('/api/v1/settings', {
+      method, cache: 'no-store', signal: abort.signal,
+      ...(method === 'PUT' ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings.value) } : {})
+    })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const result = await response.json() as MonitoringSettings
+    if (disposed) return
+    settings.value = { ...result, reminder_time: result.reminder_time.slice(0, 5), override_end_time: result.override_end_time.slice(0, 5) }
+    saved.value = JSON.stringify(settings.value)
+    if (method === 'PUT') success.value = 'Einstellungen gespeichert.'
+  } catch (err) {
+    if (!disposed) error.value = abort.signal.aborted ? 'Zeitüberschreitung. Bitte erneut versuchen.' : `Einstellungen konnten nicht ${method === 'GET' ? 'geladen' : 'gespeichert'} werden (${err instanceof Error ? err.message : 'unbekannter Fehler'}).`
+  } finally {
+    clearTimeout(timeout)
+    busy.value = false
+    controller = undefined
+  }
+}
+function reset() {
+  if (!saved.value || busy.value) return
+  settings.value = JSON.parse(saved.value) as MonitoringSettings
+  error.value = ''; success.value = ''
+}
+onMounted(() => void request('GET'))
+onUnmounted(() => { disposed = true; controller?.abort() })
 </script>
 
 <template>
   <section class="sw-view" aria-labelledby="alerts-title">
-    <div class="sw-section-heading">
-      <div><p class="sw-eyebrow">ÜBERWACHUNG</p><h2 id="alerts-title">Warnlogik</h2></div>
-    </div>
-    <p class="sw-view-intro">Hier verwalten wir später die Warnregeln und Benachrichtigungen.</p>
-    <div class="sw-alert-list">
-      <article v-for="feature in features" :key="feature.id" class="sw-feature">
-        <div class="sw-feature-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path v-if="feature.id === 'reminder'" d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/>
-            <path v-else-if="feature.id === 'temperature'" d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 9v8"/>
-            <path v-else-if="feature.id === 'device'" d="M3 9a15 15 0 0 1 18 0M6 13a10 10 0 0 1 12 0M9 17a5 5 0 0 1 6 0M12 21h.01M3 3l18 18"/>
-            <path v-else d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
-          </svg>
+    <div class="sw-section-heading"><div><p class="sw-eyebrow">ÜBERWACHUNG</p><h2 id="alerts-title">Warnlogik</h2></div></div>
+    <p class="sw-view-intro">Deine Regeln für Fenster und Raumklima.</p>
+    <div class="sw-alert" role="status"><strong>Überwachung noch nicht in Betrieb</strong><p>Die Einstellungen werden bereits gespeichert. Die automatische Warnungsauslösung, Fensterhistorie, Nachtausnahmen und Push-Benachrichtigungen folgen im nächsten Entwicklungsschritt.</p></div>
+    <p v-if="error" class="sw-alert" role="alert">{{ error }}</p>
+    <p v-if="busy && !settings" role="status">Einstellungen werden geladen …</p>
+    <button v-if="!settings && !busy" class="sw-refresh" @click="request('GET')">Erneut laden</button>
+    <form v-if="settings" @submit.prevent="request('PUT')">
+      <fieldset class="settings-fields" :disabled="busy">
+        <article class="settings-card master">
+          <label class="toggle-row"><span><strong>Überwachung</strong><small>{{ settings.enabled ? 'Aktivierung vorgesehen' : 'Deaktivierung vorgesehen' }}</small></span><input v-model="settings.enabled" type="checkbox" role="switch" /></label>
+          <p class="hint">Legt fest, ob die spätere Warning Engine aktiv sein soll.</p>
+        </article>
+        <h3 class="section-title">Aktuelle Meldungen</h3>
+        <article class="settings-card"><p class="hint">Noch keine Meldungs-API verfügbar. Der Warnstatus kann derzeit nicht ermittelt werden.</p></article>
+        <h3 class="section-title">Einstellungen</h3>
+        <div class="settings-grid">
+          <article class="settings-card">
+            <label class="toggle-row"><strong>Abendliche Erinnerung</strong><input v-model="settings.evening_enabled" type="checkbox" role="switch" /></label>
+            <p class="hint">Erinnerung bei geöffnetem Fenster.</p>
+            <label class="field">Uhrzeit<input v-model="settings.reminder_time" type="time" required step="60" /></label>
+          </article>
+          <article class="settings-card">
+            <h3 class="warning-title">Normale Temperaturwarnung</h3><p class="hint">Fenster offen und Temperatur unter dem Grenzwert.</p>
+            <label class="field">Temperaturgrenze (°C)<input v-model.number="settings.normal_temperature_c" type="number" min="5" max="35" step="any" required /></label>
+            <label class="field">Wartezeit (Sekunden)<input v-model.number="settings.normal_delay_seconds" type="number" min="5" max="3600" step="1" required /></label>
+          </article>
+          <article class="settings-card">
+            <h3 class="critical-title">Kritische Temperaturwarnung</h3><p class="hint">Eskalation bei tieferer Raumtemperatur.</p>
+            <label class="field">Temperaturgrenze (°C)<input v-model.number="settings.critical_temperature_c" type="number" min="0" max="34" step="any" required /></label>
+            <label class="field">Wartezeit (Sekunden)<input v-model.number="settings.critical_delay_seconds" type="number" min="5" max="3600" step="1" required /></label>
+          </article>
+          <article class="settings-card">
+            <h3>Geräteüberwachung</h3><p class="hint">Wartezeit bis zur Meldung eines Sensorausfalls.</p>
+            <label class="field">Ausfallzeit (Sekunden)<input v-model.number="settings.outage_delay_seconds" type="number" min="5" max="3600" step="1" required /></label>
+            <label class="field">Hysterese (°C)<input v-model.number="settings.hysteresis_c" type="number" min="0.01" max="5" step="any" required /></label>
+            <p class="hint">Temperaturanstieg über die normale Grenze vor automatischer Rücksetzung.</p>
+          </article>
+          <article class="settings-card">
+            <h3>Nachtausnahme</h3><p class="hint">Standard-Endzeit für zukünftige Ausnahmen pro Raum. Hier wird noch keine Ausnahme aktiviert.</p>
+            <label class="field">Ende der Ausnahme<input v-model="settings.override_end_time" type="time" step="60" required /></label>
+          </article>
         </div>
-        <div><h3>{{ feature.name }}</h3><p>{{ feature.description }}</p><span class="sw-view-note">Noch nicht implementiert</span></div>
-      </article>
-    </div>
-    <p class="sw-view-note">Es sind noch keine Warnregeln oder Push-Benachrichtigungen aktiv.</p>
+        <p v-if="validation" class="validation" role="status">{{ validation }}</p>
+        <p v-if="success && !dirty" class="success" role="status">{{ success }}</p>
+        <p v-if="dirty" class="hint" role="status">Ungespeicherte Änderungen</p>
+        <div class="actions"><button type="submit" class="save" :disabled="!dirty || !!validation || busy">{{ busy ? 'Bitte warten …' : 'Einstellungen speichern' }}</button><button type="button" class="sw-refresh" :disabled="!dirty || busy" @click="reset">Änderungen verwerfen</button></div>
+      </fieldset>
+    </form>
+    <p class="sw-view-note">Uhrzeiten gelten für Europe/Zurich. Änderungen werden erst beim Speichern übernommen.</p>
   </section>
 </template>
+
+<style scoped>
+.settings-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.settings-grid { display: grid; gap: 14px; }
+.settings-card { border: 1px solid var(--sw-border); border-radius: 18px; padding: 18px; background: white; min-width: 0; }
+.master { background: var(--sw-neutral); }
+.settings-card h3 { font-size: 1rem; margin: 0; }
+.section-title { margin: 24px 0 12px; font-size: 1.1rem; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.toggle-row small { display: block; font-size: .78rem; color: var(--sw-muted); }
+.toggle-row input { appearance: none; width: 48px; height: 28px; border: 1px solid #899590; border-radius: 20px; background: #e3e6e5; position: relative; flex: 0 0 48px; cursor: pointer; }
+.toggle-row input::before { content: ''; position: absolute; width: 20px; height: 20px; top: 3px; left: 3px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0003; }
+.toggle-row input:checked { background: var(--sw-mint); border-color: var(--sw-green); }
+.toggle-row input:checked::before { transform: translateX(20px); background: var(--sw-green); }
+.field { display: grid; gap: 6px; margin-top: 14px; color: var(--sw-muted); font-size: .86rem; font-weight: 650; }
+.field input { width: 100%; min-width: 0; min-height: 46px; border: 1px solid var(--sw-border); border-radius: 10px; padding: 10px; background: #fff; color: var(--sw-ink); font: inherit; font-size: 1rem; }
+.field input:focus-visible, .toggle-row input:focus-visible { outline: 3px solid var(--sw-green); outline-offset: 2px; }
+.hint { color: var(--sw-muted); font-size: .83rem; line-height: 1.5; margin: 8px 0 0; }
+.warning-title { color: var(--sw-unknown, #92600A); }
+.critical-title, .validation { color: var(--sw-closed, #B42318); }
+.success { color: var(--sw-open, #237443); }
+.actions { display: grid; gap: 10px; margin-top: 18px; }
+.save { min-height: 48px; padding: 12px; border: 0; border-radius: 12px; background: var(--sw-burnt); color: white; font-weight: 750; cursor: pointer; }
+button:disabled, fieldset:disabled { opacity: .65; cursor: not-allowed; }
+@media (min-width: 640px) { .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .actions { grid-template-columns: 1fr 1fr; } }
+</style>
