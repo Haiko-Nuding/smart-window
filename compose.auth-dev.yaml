@@ -1,0 +1,11 @@
+# Local development only. Never combine with a public tunnel or LAN exposure.
+services:
+  backend:
+    environment:
+      SMART_WINDOW_AUTH_MODE: development
+      SMART_WINDOW_ALLOWED_ORIGINS: "http://localhost:${FRONTEND_PORT:-18080},http://127.0.0.1:${FRONTEND_PORT:-18080},http://localhost:${BACKEND_PORT:-18000},http://127.0.0.1:${BACKEND_PORT:-18000}"
+    ports: !override
+      - "127.0.0.1:${BACKEND_PORT:-18000}:8000"
+  frontend:
+    ports: !override
+      - "127.0.0.1:${FRONTEND_PORT:-18080}:5173"
