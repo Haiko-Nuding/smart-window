@@ -1,0 +1,4 @@
+# Local production-build test only. Vite preview is not a production web server.
+services:
+  frontend:
+    command: ["sh", "-c", "npm run build && npm run preview -- --host 0.0.0.0 --port 5173 --strictPort"]
