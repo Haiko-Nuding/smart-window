@@ -21,6 +21,7 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  use_address: 172.20.10.3
 
 binary_sensor:
   - platform: gpio
@@ -49,4 +50,4 @@ sensor:
     humidity:
       name: "Humidity"
       id: room_humidity
-    update_interval: 30s
+    update_interval: 5s

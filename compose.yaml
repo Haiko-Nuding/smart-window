@@ -21,6 +21,7 @@ services:
     environment:
       TZ: ${TZ:-Europe/Zurich}
       ESPHOME_DASHBOARD_USE_PING: "true"
+      ESPHOME_ESP_IDF_PREFIX: "/config/.esphome/idf"
     ports:
       - "127.0.0.1:6052:6052"
     volumes:
