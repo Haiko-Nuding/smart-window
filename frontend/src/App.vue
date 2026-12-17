@@ -1,18 +1,12 @@
-
 <script setup lang="ts">
-import {
-  ref,
-  computed,
-  onMounted,
-  onUnmounted
-} from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import './assets/smart-window.css'
 
 interface HealthResponse {
   service: string
   status: string
   version: string
 }
-
 interface RoomStatus {
   id: string
   name: string
@@ -22,547 +16,176 @@ interface RoomStatus {
   humidity_percent: number | null
   data_status: 'complete' | 'partial' | 'unavailable'
 }
-
 interface SystemStatus {
   home_assistant: 'online'
   fetched_at: string
   rooms: RoomStatus[]
 }
+type Connection = 'pending' | 'online' | 'unconfirmed'
 
+const logoUrl = `${import.meta.env.BASE_URL}branding/tofu_smart_window_logo.jpg`
+const showLogo = ref(true)
 const health = ref<HealthResponse | null>(null)
 const system = ref<SystemStatus | null>(null)
-
 const loading = ref(false)
 const error = ref('')
-
-const backendOnline = ref(false)
-const homeAssistantOnline = ref(false)
-
+const backend = ref<Connection>('pending')
+const homeAssistant = ref<Connection>('pending')
+const now = ref(Date.now())
+const lastSuccess = ref<number | null>(null)
 const REFRESH_INTERVAL = 5000
-
 let refreshTimer: ReturnType<typeof setInterval> | undefined
 let controller: AbortController | undefined
+let disposed = false
 
 const rooms = computed(() => system.value?.rooms ?? [])
-
-const openWindows = computed(() =>
-  rooms.value.filter(room => room.window === 'open').length
-)
-
-const unknownWindows = computed(() =>
-  rooms.value.filter(room => room.window === 'unknown').length
-)
-
+const openWindows = computed(() => rooms.value.filter(r => r.window === 'open').length)
+const unknownWindows = computed(() => rooms.value.filter(r => r.window === 'unknown').length)
 const totalSensors = computed(() => rooms.value.length * 3)
+const availableSensors = computed(() => rooms.value.reduce((count, r) => count
+  + Number(r.window !== 'unknown')
+  + Number(r.temperature_c !== null)
+  + Number(r.humidity_percent !== null), 0))
+const stale = computed(() => !!system.value && (!!error.value ||
+  (lastSuccess.value !== null && now.value - lastSuccess.value > 15000)))
+const lastUpdate = computed(() => system.value
+  ? new Date(system.value.fetched_at).toLocaleTimeString('de-CH', { timeZone: 'Europe/Zurich' })
+  : 'Noch keine Daten')
 
-const availableSensors = computed(() =>
-  rooms.value.reduce((count, room) => {
-    return count
-      + Number(room.window !== 'unknown')
-      + Number(room.temperature_c !== null)
-      + Number(room.humidity_percent !== null)
-  }, 0)
-)
-
-const lastUpdate = computed(() => {
-  if (!system.value) return 'Noch keine Daten'
-
-  return new Date(system.value.fetched_at)
-    .toLocaleTimeString('de-CH', {
-      timeZone: 'Europe/Zurich'
-    })
-})
-
-function formatValue(
-  value: number | null,
-  unit: string
-): string {
-  return value === null
-    ? '—'
-    : `${value.toFixed(2)} ${unit}`
+function formatValue(value: number | null): string {
+  return value === null || !Number.isFinite(value) ? '—' : value.toFixed(2)
 }
-
-function windowLabel(state: RoomStatus['window']): string {
-  switch (state) {
-    case 'open':
-      return 'Open'
-    case 'closed':
-      return 'Closed'
-    default:
-      return 'Unknown'
-  }
-}
-
-function dataLabel(status: RoomStatus['data_status']): string {
-  switch (status) {
-    case 'complete':
-      return 'Sensordaten vollständig'
-    case 'partial':
-      return 'Sensordaten unvollständig'
-    default:
-      return 'Sensordaten nicht verfügbar'
-  }
-}
+const windowLabels = { open: 'Offen', closed: 'Geschlossen', unknown: 'Unbekannt' }
+const dataLabels = { complete: 'Sensordaten vollständig', partial: 'Sensordaten unvollständig', unavailable: 'Keine Sensordaten verfügbar' }
+const connectionLabels = { pending: 'Wird geprüft', online: 'Online', unconfirmed: 'Nicht bestätigt' }
 
 async function refreshData() {
-  if (loading.value) return
-
+  now.value = Date.now()
+  if (loading.value || disposed) return
   loading.value = true
-  error.value = ''
-
   const request = new AbortController()
   controller = request
-
   const timeout = setTimeout(() => request.abort(), 10000)
-
+  let healthConfirmed = false
   try {
-    const healthResponse = await fetch('/api/v1/health', {
-      signal: request.signal,
-      cache: 'no-store'
-    })
+    const healthResponse = await fetch('/api/v1/health', { signal: request.signal, cache: 'no-store' })
+    if (!healthResponse.ok) throw new Error(`Backend HTTP ${healthResponse.status}`)
+    health.value = await healthResponse.json() as HealthResponse
+    healthConfirmed = health.value.status === 'ok'
+    backend.value = healthConfirmed ? 'online' : 'unconfirmed'
+    if (!healthConfirmed) throw new Error('Backend meldet einen Fehler')
 
-    if (!healthResponse.ok) {
-      throw new Error(`Backend HTTP ${healthResponse.status}`)
+    const statusResponse = await fetch('/api/v1/status', { signal: request.signal, cache: 'no-store' })
+    if (!statusResponse.ok) throw new Error(`Sensordaten nicht verfügbar (HTTP ${statusResponse.status})`)
+    const result = await statusResponse.json() as SystemStatus
+    if (result.home_assistant !== 'online' || !Array.isArray(result.rooms)) {
+      throw new Error('Ungültige Statusantwort')
     }
-
-    health.value = await healthResponse.json()
-    backendOnline.value = health.value?.status === 'ok'
-
-    if (!backendOnline.value) {
-      throw new Error('Backend meldet einen Fehler')
-    }
-
-    const statusResponse = await fetch('/api/v1/status', {
-      signal: request.signal,
-      cache: 'no-store'
-    })
-
-    if (!statusResponse.ok) {
-      homeAssistantOnline.value = false
-
-      throw new Error(
-        `Sensordaten nicht verfügbar: HTTP ${statusResponse.status}`
-      )
-    }
-
-    system.value = await statusResponse.json()
-    homeAssistantOnline.value =
-      system.value?.home_assistant === 'online'
-
+    system.value = result
+    homeAssistant.value = 'online'
+    lastSuccess.value = Date.now()
+    error.value = ''
   } catch (err) {
-    if (!health.value || !backendOnline.value) {
-      backendOnline.value = false
-    }
-
-    homeAssistantOnline.value = false
-
-    error.value = err instanceof Error
-      ? err.message
-      : 'Unbekannter Verbindungsfehler'
-
+    if (disposed) return
+    backend.value = healthConfirmed ? 'online' : 'unconfirmed'
+    homeAssistant.value = 'unconfirmed'
+    error.value = request.signal.aborted ? 'Zeitüberschreitung beim Datenabruf' :
+      err instanceof Error ? err.message : 'Unbekannter Verbindungsfehler'
   } finally {
     clearTimeout(timeout)
+    now.value = Date.now()
     loading.value = false
+    controller = undefined
   }
 }
-
-async function update() {
-  if (loading.value) return
-
-  // Verbindungsstatus bei jedem Abruf neu prüfen.
-  backendOnline.value = false
-
-  await refreshData()
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible') void refreshData()
 }
-
 onMounted(() => {
-  void update()
-
-  refreshTimer = setInterval(() => {
-    void update()
-  }, REFRESH_INTERVAL)
+  void refreshData()
+  refreshTimer = setInterval(() => void refreshData(), REFRESH_INTERVAL)
+  document.addEventListener('visibilitychange', onVisibilityChange)
 })
-
 onUnmounted(() => {
+  disposed = true
   clearInterval(refreshTimer)
   controller?.abort()
+  document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 </script>
 
 <template>
-  <main class="container">
-
-    <header>
-      <p class="brand">TOFUBOX / IOT</p>
-      <h1>Smart Window</h1>
-      <p class="muted">Intelligent Window Monitoring</p>
+  <main class="sw-shell">
+    <header class="sw-hero">
+      <div class="sw-brand">TOFUBOX <span></span> IoT PROJECT</div>
+      <img v-if="showLogo" :src="logoUrl" alt="Smart Window Logo" class="sw-logo" @error="showLogo = false" />
+      <h1>Smart Window<span>.</span></h1>
+      <p>Dein Zuhause. Dein Raumklima.</p>
     </header>
 
-    <section class="connection-bar">
-      <span
-        :class="backendOnline ? 'online' : 'offline'"
-      >
-        ● Backend
-        {{ backendOnline ? 'online' : 'nicht bestätigt' }}
-      </span>
-
-      <span
-        :class="homeAssistantOnline ? 'online' : 'offline'"
-      >
-        ● Home Assistant
-        {{ homeAssistantOnline ? 'online' : 'nicht bestätigt' }}
-      </span>
+    <section class="sw-connections" aria-label="Verbindungsstatus">
+      <div class="sw-connection"><span class="sw-dot" :class="backend"></span><span>Backend <strong>{{ connectionLabels[backend] }}</strong></span></div>
+      <div class="sw-connection"><span class="sw-dot" :class="homeAssistant"></span><span>Home Assistant <strong>{{ connectionLabels[homeAssistant] }}</strong></span></div>
     </section>
 
-    <section v-if="error" class="error-box" role="alert">
-      <strong>Verbindungsproblem</strong>
-      <p>{{ error }}</p>
-
-      <p v-if="system">
-        Die angezeigten Werte stammen vom letzten
-        erfolgreichen Datenabruf und sind nicht aktuell.
-      </p>
-    </section>
-
-    <p v-if="loading && !system">
-      Sensordaten werden geladen ...
-    </p>
-
-    <template v-if="system">
-
-      <div :class="{ 'stale-data': error }">
-
-        <section class="summary-grid">
-          <article class="card">
-            <p class="muted">Offene Fenster</p>
-
-            <strong class="summary-value open">
-              {{ openWindows }} / {{ rooms.length }}
-            </strong>
-
-            <p v-if="unknownWindows" class="unknown">
-              {{ unknownWindows }} unbekannt
-            </p>
-          </article>
-
-          <article class="card">
-            <p class="muted">Verfügbare Sensoren</p>
-
-            <strong
-              class="summary-value"
-              :class="
-                availableSensors === totalSensors
-                  ? 'online'
-                  : 'unknown'
-              "
-            >
-              {{ availableSensors }} / {{ totalSensors }}
-            </strong>
-          </article>
-        </section>
-
-        <section class="room-grid">
-
-          <article
-            v-for="room in rooms"
-            :key="room.id"
-            class="card room-card"
-          >
-            <div class="room-header">
-
-              <div>
-                <h2>{{ room.name }}</h2>
-                <p class="muted device-name">
-                  {{ room.device }}
-                </p>
-              </div>
-
-              <span
-                class="window-status"
-                :class="room.window"
-              >
-                ● {{ windowLabel(room.window) }}
-              </span>
-
-            </div>
-
-            <div class="divider"></div>
-
-            <div class="sensor-grid">
-
-              <div>
-                <p class="muted">Temperatur</p>
-
-                <strong class="sensor-value">
-                  {{ formatValue(room.temperature_c, '°C') }}
-                </strong>
-              </div>
-
-              <div>
-                <p class="muted">Luftfeuchtigkeit</p>
-
-                <strong class="sensor-value humidity">
-                  {{ formatValue(room.humidity_percent, '%') }}
-                </strong>
-              </div>
-
-            </div>
-
-            <p
-              class="data-status"
-              :class="{
-                online: room.data_status === 'complete',
-                unknown: room.data_status === 'partial',
-                offline: room.data_status === 'unavailable'
-              }"
-            >
-              ● {{ dataLabel(room.data_status) }}
-            </p>
-
-          </article>
-
-        </section>
-      </div>
-
-    </template>
-
-    <section class="refresh-section">
-      <button
-        :disabled="loading"
-        @click="update"
-      >
-        {{ loading ? 'Aktualisiere ...' : 'Jetzt aktualisieren' }}
+    <div class="sw-section-heading">
+      <div><p class="sw-eyebrow">ÜBERSICHT</p><h2>Deine Räume</h2></div>
+      <button class="sw-refresh" type="button" :disabled="loading" @click="refreshData" aria-label="Sensordaten aktualisieren" :aria-busy="loading">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" :class="{ 'sw-spin': loading }" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
+        <span>Aktualisieren</span>
       </button>
+    </div>
 
-      <p class="muted update-time" aria-live="polite">
-        Letzte erfolgreiche Aktualisierung: {{ lastUpdate }}
-      </p>
-
-      <p class="muted update-time">
-        Automatische Aktualisierung alle 5 Sekunden
-      </p>
+    <section v-if="error || stale" class="sw-alert" role="status">
+      <strong>{{ error ? 'Verbindung nicht bestätigt' : 'Letzter Datenabruf liegt länger zurück' }}</strong>
+      <p v-if="error">{{ error }}</p>
+      <p v-if="system">Die folgenden Werte stammen vom letzten erfolgreichen Abruf und sind möglicherweise veraltet.</p>
     </section>
+    <p v-if="loading && !system" class="sw-empty" role="status">Sensordaten werden geladen …</p>
+    <p v-else-if="!system && !loading && !error" class="sw-empty">Noch keine Sensordaten verfügbar.</p>
 
-    <footer>
-      Smart Window · Development Build 0.2.0
-      <br />
-      API-Version: {{ health?.version ?? '—' }}
+    <div v-if="system" :class="{ 'sw-stale': stale }">
+      <section class="sw-summary" aria-label="Sensorübersicht">
+        <article class="sw-stat sw-stat-mint">
+          <p>Offene Fenster</p>
+          <strong>{{ openWindows }} <small>/ {{ rooms.length }}</small></strong>
+          <span v-if="unknownWindows" class="sw-note">{{ unknownWindows }} unbekannt</span>
+          <span v-else class="sw-note">{{ stale ? 'Letzter bekannter Stand' : 'Fensterzustände' }}</span>
+        </article>
+        <article class="sw-stat">
+          <p>Verfügbare Sensoren</p>
+          <strong>{{ availableSensors }} <small>/ {{ totalSensors }}</small></strong>
+          <span class="sw-note">{{ stale ? 'Letzter bekannter Stand' : availableSensors === totalSensors ? 'Alle Daten vorhanden' : 'Daten teilweise fehlend' }}</span>
+        </article>
+      </section>
+
+      <section class="sw-rooms" aria-label="Räume">
+        <article v-for="room in rooms" :key="room.id" class="sw-room">
+          <div class="sw-room-head">
+            <div class="sw-room-icon" :class="room.window" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="3" width="20" height="22" rx="2" />
+                <template v-if="room.window === 'open'"><path d="M14 5 21 8v12l-7 3zM14 5v18M7 14h4" /></template>
+                <template v-else-if="room.window === 'closed'"><path d="M14 4v20M5 14h18" /></template>
+                <template v-else><path d="M11 10a3 3 0 1 1 4 3c-1 .5-1 1.5-1 2M14 19h.01" /></template>
+              </svg>
+            </div>
+            <div class="sw-room-name"><h3>{{ room.name }}</h3><p>{{ room.device }}</p></div>
+            <span class="sw-window" :class="room.window">{{ windowLabels[room.window] }}</span>
+          </div>
+          <div class="sw-metrics">
+            <div class="sw-metric"><p>Temperatur</p><strong>{{ formatValue(room.temperature_c) }} <small v-if="room.temperature_c !== null">°C</small></strong></div>
+            <div class="sw-metric"><p>Luftfeuchtigkeit</p><strong>{{ formatValue(room.humidity_percent) }} <small v-if="room.humidity_percent !== null">%</small></strong></div>
+          </div>
+          <div class="sw-room-foot"><span class="sw-dot" :class="room.data_status"></span>{{ dataLabels[room.data_status] }}</div>
+        </article>
+      </section>
+    </div>
+
+    <footer class="sw-footer">
+      <p>Letzter erfolgreicher Abruf: <strong>{{ lastUpdate }}</strong></p>
+      <p>Aktualisierung alle 5 Sekunden bei geöffneter App.</p>
+      <p class="sw-version">Smart Window · API {{ health?.version ?? '—' }}</p>
     </footer>
-
   </main>
 </template>
-
-<style>
-:root {
-  font-family: system-ui, sans-serif;
-  color: #f3f4f6;
-  background: #111827;
-  color-scheme: dark;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-}
-
-.container {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 32px 20px;
-}
-
-.brand {
-  color: #94a3b8;
-  font-size: 12px;
-  letter-spacing: 2px;
-}
-
-h1 {
-  font-size: 32px;
-  margin: 12px 0;
-}
-
-h2 {
-  font-size: 20px;
-  margin: 0;
-}
-
-.muted {
-  color: #94a3b8;
-  font-size: 14px;
-}
-
-.connection-bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 24px 0;
-  font-size: 13px;
-}
-
-.card {
-  background: #1f2937;
-  border: 1px solid #374151;
-  border-radius: 16px;
-  padding: 20px;
-}
-
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.summary-grid p {
-  margin-top: 0;
-}
-
-.summary-value {
-  font-size: 30px;
-}
-
-.room-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.room-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.device-name {
-  margin: 6px 0 0;
-  font-size: 12px;
-}
-
-.window-status {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.divider {
-  height: 1px;
-  background: #374151;
-  margin: 20px 0;
-}
-
-.sensor-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.sensor-grid p {
-  margin: 0 0 8px;
-  font-size: 12px;
-}
-
-.sensor-value {
-  font-size: clamp(18px, 4vw, 28px);
-  font-variant-numeric: tabular-nums;
-}
-
-.humidity {
-  color: #93c5fd;
-}
-
-.online,
-.closed {
-  color: #4ade80;
-}
-
-.open {
-  color: #fb923c;
-}
-
-.unknown {
-  color: #fbbf24;
-}
-
-.offline {
-  color: #f87171;
-}
-
-.data-status {
-  margin: 24px 0 0;
-  font-size: 12px;
-}
-
-.error-box {
-  background: #450a0a;
-  border: 1px solid #991b1b;
-  color: #fecaca;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 20px;
-}
-
-.stale-data {
-  opacity: 0.6;
-}
-
-.refresh-section {
-  margin-top: 24px;
-}
-
-button {
-  width: 100%;
-  padding: 14px;
-  border: none;
-  border-radius: 10px;
-  background: #2563eb;
-  color: white;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-  background: #1d4ed8;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-
-.update-time {
-  text-align: center;
-  font-size: 12px;
-}
-
-footer {
-  color: #94a3b8;
-  font-size: 12px;
-  line-height: 1.8;
-  margin-top: 24px;
-  text-align: center;
-}
-
-@media (max-width: 700px) {
-  .room-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .container {
-    padding: 24px 16px;
-  }
-
-  .summary-grid {
-    gap: 10px;
-  }
-
-  .card {
-    padding: 16px;
-  }
-}
-</style>
