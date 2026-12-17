@@ -1,0 +1,9 @@
+# LOCAL NGINX TEST ONLY. No Cloudflare tunnel or LAN access allowed.
+services:
+  backend:
+    environment:
+      SMART_WINDOW_AUTH_MODE: development
+      SMART_WINDOW_ALLOWED_ORIGINS: "http://localhost:${FRONTEND_PORT:-18080},http://127.0.0.1:${FRONTEND_PORT:-18080}"
+  frontend:
+    ports: !override
+      - "127.0.0.1:${FRONTEND_PORT:-18080}:8080"

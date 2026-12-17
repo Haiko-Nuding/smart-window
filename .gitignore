@@ -111,3 +111,5 @@ desktop.ini
 
 frontend/node_modules/
 frontend/dist/
+
+compose.mobile-test.yaml

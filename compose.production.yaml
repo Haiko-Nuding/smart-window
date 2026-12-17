@@ -1,0 +1,19 @@
+# Production image and closed host ports. Never combine with auth-dev or mobile-test.
+services:
+  backend:
+    environment:
+      SMART_WINDOW_AUTH_MODE: cloudflare
+      SMART_WINDOW_ALLOWED_ORIGINS: "${SMART_WINDOW_ALLOWED_ORIGINS:-https://smartwindow.tofubox.ch}"
+      CF_ACCESS_ISSUER: "${CF_ACCESS_ISSUER:-}"
+      CF_ACCESS_AUDIENCE: "${CF_ACCESS_AUDIENCE:-}"
+    ports: !reset []
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.production
+    ports: !reset []
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
