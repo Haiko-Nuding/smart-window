@@ -2,3 +2,5 @@ fastapi
 uvicorn[standard]
 httpx
 websockets>=15,<17
+
+PyJWT[crypto]>=2.13,<3
