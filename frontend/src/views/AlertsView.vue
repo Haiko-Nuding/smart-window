@@ -4,6 +4,13 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useMonitoring, formatStamp } from '../services/monitoring'
 const {snapshot,active,history,monitorError,actionError,acting,mutate,refresh} = useMonitoring(true)
 const alertLabels = {normal:'Temperaturwarnung',critical:'Kritische Temperaturwarnung',evening:'Fenstererinnerung',outage:'Sensor- oder Verbindungsausfall'}
+const resolutionLabels: Record<string, string> = {
+  settings_changed: 'Einstellungen geändert', window_closed: 'Fenster geschlossen',
+  temperature_recovered: 'Temperatur erholt', night_override: 'Nachtausnahme',
+  escalated: 'Kritische Eskalation', disabled: 'Überwachung deaktiviert',
+  sensor_recovered: 'Sensor wieder verfügbar', day_changed: 'Tageswechsel',
+  reminder_disabled: 'Erinnerung deaktiviert'
+}
 function roomName(id: string) { return snapshot.value?.rooms.find(r=>r.room_id===id)?.name ?? id }
 function override(id: string, enable: boolean) { return mutate(`/rooms/${encodeURIComponent(id)}/override`,enable?'PUT':'DELETE') }
 interface MonitoringSettings {
@@ -61,7 +68,7 @@ async function request(method: 'GET' | 'PUT') {
     if (disposed) return
     settings.value = { ...result, reminder_time: result.reminder_time.slice(0, 5), override_end_time: result.override_end_time.slice(0, 5) }
     saved.value = JSON.stringify(settings.value)
-    if (method === 'PUT') { success.value = 'Einstellungen gespeichert.'; void refresh() }
+    if (method === 'PUT') { success.value = 'Einstellungen gespeichert. Geänderte Temperaturregeln setzen laufende Temperaturwarnphasen zurück.'; void refresh() }
   } catch (err) {
     if (!disposed) error.value = abort.signal.aborted ? 'Zeitüberschreitung. Bitte erneut versuchen.' : `Einstellungen konnten nicht ${method === 'GET' ? 'geladen' : 'gespeichert'} werden (${err instanceof Error ? err.message : 'unbekannter Fehler'}).`
   } finally {
@@ -83,19 +90,26 @@ onUnmounted(() => { disposed = true; controller?.abort() })
   <section class="sw-view" aria-labelledby="alerts-title">
     <div class="sw-section-heading"><div><p class="sw-eyebrow">ÜBERWACHUNG</p><h2 id="alerts-title">Warnlogik</h2></div></div>
     <p class="sw-view-intro">Deine Regeln für Fenster und Raumklima.</p>
-    <p v-if="monitorError" class="sw-alert" role="alert">Überwachungsstatus nicht verfügbar: {{ monitorError }}</p>
+    <p v-if="monitorError" class="sw-alert" role="alert">Aktualisierung fehlgeschlagen: {{ monitorError }}. {{ snapshot ? 'Letzte bekannte Daten werden angezeigt.' : 'Noch keine bestätigten Daten.' }}</p>
     <p v-if="actionError" class="sw-alert" role="alert">{{ actionError }}</p>
     <p v-if="snapshot && !snapshot.enabled" class="sw-alert">Überwachung deaktiviert.</p>
     <p v-if="snapshot && snapshot.rooms.some(r=>!r.fresh)" class="sw-alert">Mindestens ein Monitoring-Zustand ist nicht aktuell.</p>
     <h3 class="section-title">Aktuelle Meldungen</h3>
     <p v-if="!snapshot" class="hint">Warnstatus nicht bestätigt.</p>
-    <p v-else-if="!active.length" class="hint">Keine gespeicherten aktiven Warnungen.</p>
+    <p v-else-if="!monitorError && !active.length" class="hint">Keine gespeicherten aktiven Warnungen.</p>
     <div class="settings-grid">
       <article v-for="event in active" :key="event.id" class="settings-card alert-event" :class="event.severity">
         <h3>{{ alertLabels[event.kind] }}</h3>
         <p class="hint">{{ roomName(event.room_id) }} · {{ formatStamp(event.created_at) }}</p>
         <p v-if="event.payload.temperature_c != null">Temperatur bei Auslösung: {{ event.payload.temperature_c.toFixed(2) }} °C</p>
-        <button class="sw-refresh" :disabled="acting || !!event.acknowledged_at" @click="mutate(`/alerts/${encodeURIComponent(event.id)}/acknowledge`,'POST')">{{ event.acknowledged_at ? 'Bestätigt' : 'Warnung bestätigen' }}</button>
+        <button class="sw-refresh" :disabled="acting || !!monitorError || !!event.acknowledged_at" @click="mutate(`/alerts/${encodeURIComponent(event.id)}/acknowledge`,'POST')">{{ event.acknowledged_at ? 'Bestätigt' : 'Warnung bestätigen' }}</button>
+      </article>
+    </div>
+    <div v-if="snapshot?.enabled && !monitorError" class="settings-grid">
+      <article v-for="room in snapshot.rooms.filter(r => r.fresh && !r.override_active && r.level === 'none' && (r.normal_since || r.critical_since))" :key="room.room_id" class="settings-card">
+        <h3>{{ room.name }} – Warnzeit läuft</h3>
+        <p v-if="room.normal_since" class="hint">Normale Warnbedingung seit {{ formatStamp(room.normal_since) }}</p>
+        <p v-if="room.critical_since" class="hint">Kritische Warnbedingung seit {{ formatStamp(room.critical_since) }}</p>
       </article>
     </div>
     <h3 class="section-title">Nachtausnahmen</h3>
@@ -104,7 +118,7 @@ onUnmounted(() => { disposed = true; controller?.abort() })
         <h3>{{ room.name }}</h3>
         <p class="hint">{{ room.override_active ? 'Erlaubt bis '+formatStamp(room.suppressed_until) : 'Keine Nachtausnahme' }}</p>
         <p class="hint">Geräteüberwachung bleibt bei aktivierter Überwachung eingeschaltet.</p>
-        <button class="sw-refresh" :disabled="acting" @click="override(room.room_id,!room.override_active)">{{ room.override_active ? 'Ausnahme beenden' : 'Für diese Nacht erlauben' }}</button>
+        <button class="sw-refresh" :disabled="acting || !!monitorError" @click="override(room.room_id,!room.override_active)">{{ room.override_active ? 'Ausnahme beenden' : 'Für diese Nacht erlauben' }}</button>
       </article>
     </div>
     <details v-if="snapshot" class="settings-card event-history">
@@ -113,6 +127,7 @@ onUnmounted(() => { disposed = true; controller?.abort() })
       <div v-for="event in history" :key="event.id" class="history-entry">
         <strong>{{ alertLabels[event.kind] }} · {{ roomName(event.room_id) }}</strong>
         <p class="hint">{{ formatStamp(event.created_at) }} · {{ event.resolved_at ? 'Aufgelöst '+formatStamp(event.resolved_at) : 'Aktiv' }}{{ event.acknowledged_at ? ' · Bestätigt' : '' }}</p>
+        <p v-if="event.resolution" class="hint">Grund: {{ resolutionLabels[event.resolution] ?? event.resolution }}</p>
       </div>
     </details>
     <p v-if="error" class="sw-alert" role="alert">{{ error }}</p>

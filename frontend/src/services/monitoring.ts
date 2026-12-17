@@ -13,6 +13,9 @@ export interface MonitorRoom {
   override_active: boolean
   suppressed_until: string | null
   active_alert_count: number
+  normal_since?: string | null
+  critical_since?: string | null
+  level?: 'none' | 'normal' | 'critical'
 }
 export interface AlertEvent {
   id: string
@@ -25,7 +28,7 @@ export interface AlertEvent {
   resolution: string | null
   payload: {temperature_c?: number | null; reason?: string}
 }
-interface Snapshot { rooms: MonitorRoom[]; enabled: boolean; checked_at: string }
+interface Snapshot { rooms: MonitorRoom[]; enabled: boolean; checked_at: string; active_alerts?: AlertEvent[]; alert_history?: AlertEvent[] }
 export function formatStamp(value?: string | null): string {
   return value ? new Date(value).toLocaleString('de-CH', {timeZone:'Europe/Zurich', dateStyle:'short', timeStyle:'short'}) : 'Unbekannt'
 }
@@ -55,9 +58,17 @@ export function useMonitoring(withAlerts = false) {
     const c = new AbortController(); pending = c
     const timeout = setTimeout(()=>c.abort(),10000)
     try {
-      const [s,a,h] = await Promise.all([get<Snapshot>('/monitoring',c), withAlerts ? get<AlertEvent[]>('/alerts/active',c) : Promise.resolve([]),withAlerts ? get<AlertEvent[]>('/alerts?limit=100',c) : Promise.resolve([])])
-      if (!disposed && !c.signal.aborted) { snapshot.value=s; active.value=a; history.value=h; monitorError.value='' }
-    } catch (e) { if (!disposed && pending===c) { snapshot.value=null; active.value=[]; history.value=[]; monitorError.value=e instanceof Error ? e.message : 'Abruf fehlgeschlagen' } }
+      const s = await get<Snapshot>(withAlerts ? '/monitoring?include_alerts=true' : '/monitoring',c)
+      if (disposed || pending !== c) return
+      if (c.signal.aborted) throw new Error('Zeitüberschreitung')
+      if (!Array.isArray(s.rooms) || (withAlerts && (!Array.isArray(s.active_alerts) || !Array.isArray(s.alert_history)))) {
+        throw new Error('Ungültige Monitoring-Antwort')
+      }
+      snapshot.value=s; active.value=s.active_alerts ?? []; history.value=s.alert_history ?? []; monitorError.value=''
+    } catch (e) {
+      // Keep the last successful snapshot visible, but explicitly mark it stale.
+      if (!disposed && pending===c) monitorError.value=e instanceof Error ? e.message : 'Abruf fehlgeschlagen'
+    }
     finally { clearTimeout(timeout); if (pending===c) pending=undefined }
   }
   async function mutate(path: string, method: 'POST'|'PUT'|'DELETE') {

@@ -6,7 +6,7 @@ const {snapshot, monitorError, refresh: refreshMonitoring} = useMonitoring();
 const monitorRoom = (id: string) => snapshot.value?.rooms.find(r=>r.room_id===id);
 function currentDuration(id: string): string {
   const r=monitorRoom(id);
-  if (!r?.fresh || r.timing_uncertain || !r.opened_at || !snapshot.value) return 'Unbekannt';
+  if (monitorError.value || !r?.fresh || r.timing_uncertain || !r.opened_at || !snapshot.value) return 'Unbekannt';
   return duration((Date.parse(snapshot.value.checked_at)-Date.parse(r.opened_at))/1000);
 }
 interface HealthResponse {
@@ -314,15 +314,16 @@ onUnmounted(() => {
             </div>
           </div>
           <div class="sw-window-history">
-            <template v-if="monitorRoom(room.id)?.fresh && !stale && monitorRoom(room.id)?.last_window === room.window && room.window !== 'unknown'">
+            <template v-if="!monitorError && monitorRoom(room.id)?.fresh && !stale && monitorRoom(room.id)?.last_window === room.window && room.window !== 'unknown'">
               <p v-if="room.window === 'open'">Geöffnet seit: <strong>{{ monitorRoom(room.id)?.timing_uncertain ? 'Unbekannt' : formatStamp(monitorRoom(room.id)?.opened_at) }}</strong></p>
               <p v-else>Zuletzt geöffnet: <strong>{{ formatStamp(monitorRoom(room.id)?.last_opened_at) }}</strong></p>
               <p>{{ room.window === 'open' ? 'Öffnungsdauer' : 'Letzte Öffnungsdauer' }}: <strong>{{ room.window === 'open' ? currentDuration(room.id) : duration(monitorRoom(room.id)?.last_open_duration) }}</strong></p>
             </template>
             <p v-else>Fensterhistorie derzeit nicht bestätigt.</p>
-            <template v-if="monitorRoom(room.id)?.fresh && !stale">
+            <template v-if="!monitorError && monitorRoom(room.id)?.fresh && !stale">
               <p v-if="monitorRoom(room.id)?.override_active">Nachtausnahme bis <strong>{{ formatStamp(monitorRoom(room.id)?.suppressed_until) }}</strong></p>
               <p v-if="(monitorRoom(room.id)?.active_alert_count ?? 0) > 0"><RouterLink to="/alerts">{{ monitorRoom(room.id)?.active_alert_count }} aktive Meldung(en)</RouterLink></p>
+              <p v-else-if="snapshot?.enabled && !monitorRoom(room.id)?.override_active && (monitorRoom(room.id)?.normal_since || monitorRoom(room.id)?.critical_since)"><RouterLink to="/alerts">Warnzeit läuft</RouterLink></p>
               <p v-else>{{ snapshot?.enabled ? 'Keine gespeicherten aktiven Warnungen' : 'Überwachung deaktiviert' }}</p>
             </template>
             <p v-else>Warnstatus nicht bestätigt{{ monitorError ? ' – Abruf fehlgeschlagen' : '' }}.</p>

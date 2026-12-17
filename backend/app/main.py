@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title='Smart Window API',
     description='API for the Smart Window IoT application',
-    version='0.6.0',
+    version='0.6.1',
     lifespan=lifespan,
 )
 app.include_router(status_router)
