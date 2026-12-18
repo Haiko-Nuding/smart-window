@@ -62,3 +62,6 @@ services:
 networks:
   smart-window-network:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 10.203.47.0/24
