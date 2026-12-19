@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, watch } from 'vue'
-import { RouterView, useRoute } from 'vue-router'
-import { f7App, f7View, f7Page, f7ready, f7 } from 'framework7-vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
+import { f7App, f7View, f7Page, f7Tabs, f7Tab, f7ready, f7 } from 'framework7-vue'
 import AppHero from './components/layout/AppHero.vue'
 import AppNavigation from './components/layout/AppNavigation.vue'
 import { provideAppMonitoring } from './composables/useAppMonitoring'
 import { provideAppSettings } from './composables/useSettings'
+import { useSwipeableTabs } from './composables/useSwipeableTabs'
+import DashboardView from './views/DashboardView.vue'
+import FloorplanView from './views/FloorplanView.vue'
+import AlertsView from './views/AlertsView.vue'
 import './assets/smart-window.css'
 import './assets/framework7-theme.css'
 
-const route = useRoute()
+const { activeIndex, swiperParams, floorplanVisible } = useSwipeableTabs()
 const { active, snapshot, monitorError, refresh } = provideAppMonitoring()
 const preferences = provideAppSettings(refresh)
 const unread = computed(() => active.value.filter((event) => !event.acknowledged_at).length)
@@ -65,13 +68,6 @@ watch(preferences.saving, (saving, wasSaving) => {
   })
 })
 
-watch(
-  () => route.name,
-  async () => {
-    await nextTick()
-    document.querySelector('.sw-native-page > .page-content')?.scrollTo(0, 0)
-  },
-)
 onBeforeUnmount(() => {
   disposed = true
   closeNotification?.()
@@ -81,25 +77,52 @@ onBeforeUnmount(() => {
 <template>
   <f7App name="Smart Window" theme="ios" :dark-mode="false" :colors="{ primary: '#216356' }">
     <f7View main :router="false">
-      <f7Page
-        no-navbar
-        class="sw-native-page"
-        :class="{ 'sw-alert-page': route.name === 'alerts' }"
-      >
+      <f7Page no-navbar :page-content="false" class="sw-native-page">
         <template #fixed>
           <AppNavigation :count="unread" :stale="!!monitorError || !snapshot" />
         </template>
-        <main class="app-shell" :class="{ 'alerts-shell': route.name === 'alerts' }">
-          <AppHero v-if="route.name === 'dashboard'" :compact="false" />
-          <h1 v-else-if="route.name === 'alerts'" class="alerts-page-title">Warnlogik</h1>
-          <RouterView />
-        </main>
+        <f7Tabs swipeable :swiper-params="swiperParams" class="sw-tab-slider">
+          <f7Tab :tab-active="activeIndex === 0" class="sw-tab-panel">
+            <div class="page-content" :inert="activeIndex !== 0">
+              <main class="app-shell">
+                <AppHero :compact="false" />
+                <DashboardView :active="activeIndex === 0" />
+              </main>
+            </div>
+          </f7Tab>
+          <f7Tab :tab-active="activeIndex === 1" class="sw-tab-panel">
+            <div class="page-content" :inert="activeIndex !== 1">
+              <main class="app-shell">
+                <FloorplanView v-if="floorplanVisible" />
+              </main>
+            </div>
+          </f7Tab>
+          <f7Tab :tab-active="activeIndex === 2" class="sw-tab-panel sw-alert-page">
+            <div class="page-content" :inert="activeIndex !== 2">
+              <main class="app-shell alerts-shell">
+                <h1 class="alerts-page-title">Warnlogik</h1>
+                <AlertsView />
+              </main>
+            </div>
+          </f7Tab>
+        </f7Tabs>
       </f7Page>
     </f7View>
   </f7App>
 </template>
 
 <style scoped>
+.sw-tab-slider,
+.sw-tab-panel {
+  height: 100%;
+  min-width: 0;
+}
+
+.sw-tab-panel > .page-content {
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+
 .app-shell {
   max-width: 1040px;
   margin-inline: auto;

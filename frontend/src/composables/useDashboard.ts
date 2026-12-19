@@ -1,8 +1,8 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import type { Connection, HealthResponse, SystemStatus } from '../types/api'
 import { getHealth, getStatus } from '../services/status'
 
-export function useDashboard() {
+export function useDashboard(active: Ref<boolean> = ref(true)) {
   const health = ref<HealthResponse | null>(null)
   const system = ref<SystemStatus | null>(null)
   const loading = ref(false)
@@ -32,7 +32,7 @@ export function useDashboard() {
 
   async function refreshData() {
     now.value = Date.now()
-    if (loading.value || disposed) return
+    if (loading.value || disposed || !active.value) return
     loading.value = true
     const request = new AbortController()
     controller = request
@@ -71,11 +71,17 @@ export function useDashboard() {
   function onVisibilityChange() {
     if (document.visibilityState === 'visible') void refreshData()
   }
-  onMounted(() => {
+  function updatePolling(enabled: boolean) {
+    clearInterval(refreshTimer)
+    if (!enabled) return
     void refreshData()
     refreshTimer = setInterval(() => void refreshData(), REFRESH_INTERVAL)
+  }
+  onMounted(() => {
+    updatePolling(active.value)
     document.addEventListener('visibilitychange', onVisibilityChange)
   })
+  watch(active, updatePolling)
   onUnmounted(() => {
     disposed = true
     clearInterval(refreshTimer)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toRef } from 'vue'
 import { useDashboard } from '../composables/useDashboard'
 import { useAppMonitoring } from '../composables/useAppMonitoring'
 import ConnectionStatus from '../components/dashboard/ConnectionStatus.vue'
@@ -7,6 +8,7 @@ import RoomList from '../components/dashboard/RoomList.vue'
 import SectionHeader from '../components/ui/SectionHeader.vue'
 import BaseButton from '../components/ui/BaseButton.vue'
 import BaseNotice from '../components/ui/BaseNotice.vue'
+const props = withDefaults(defineProps<{ active?: boolean }>(), { active: true })
 const {
   health,
   system,
@@ -18,7 +20,7 @@ const {
   stale,
   lastUpdate,
   refreshData,
-} = useDashboard()
+} = useDashboard(toRef(props, 'active'))
 const { snapshot, monitorError, refresh: refreshMonitoring } = useAppMonitoring()
 function refresh() {
   void refreshData()
