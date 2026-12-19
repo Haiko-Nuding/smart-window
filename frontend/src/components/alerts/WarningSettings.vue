@@ -5,6 +5,8 @@ import BaseCard from '../ui/BaseCard.vue'
 import BaseNotice from '../ui/BaseNotice.vue'
 import BaseInput from '../ui/BaseInput.vue'
 import BaseSwitch from '../ui/BaseSwitch.vue'
+import NativeToggle from '../ui/NativeToggle.vue'
+import { f7List, f7ListItem, f7BlockTitle, f7BlockFooter } from 'framework7-vue'
 const emit = defineEmits<{ saved: [] }>()
 const { settings, dirty, busy, error, success, validation, request, reset } = useSettings(() =>
   emit('saved'),
@@ -17,18 +19,23 @@ const { settings, dirty, busy, error, success, validation, request, reset } = us
     <BaseButton v-if="!settings && !busy" @click="request('GET')">Erneut laden</BaseButton>
     <form v-if="settings" @submit.prevent="request('PUT')">
       <fieldset class="settings-fields" :disabled="busy">
-        <BaseCard tone="neutral">
-          <BaseSwitch
-            v-model="settings.enabled"
-            label="Überwachung"
-            :description="settings.enabled ? 'Aktiviert' : 'Deaktiviert'"
-          />
-          <p class="sw-hint">
-            Änderungen werden nach dem Speichern beim nächsten Monitoring-Zyklus übernommen.
-          </p>
-        </BaseCard>
-        <h3 class="sw-subtitle">Einstellungen</h3>
-        <div class="sw-card-grid">
+        <f7BlockTitle>Überwachung</f7BlockTitle>
+        <f7List strong inset dividers-ios>
+          <f7ListItem
+            title="Fensterüberwachung"
+            :footer="settings.enabled ? 'Aktiviert' : 'Deaktiviert'"
+          >
+            <template #after>
+              <NativeToggle v-model="settings.enabled" label="Überwachung" :disabled="busy" />
+            </template>
+          </f7ListItem>
+        </f7List>
+        <f7BlockFooter
+          >Änderungen werden mit „Einstellungen speichern“ beim nächsten Monitoring-Zyklus
+          übernommen.</f7BlockFooter
+        >
+        <f7BlockTitle>Einstellungen</f7BlockTitle>
+        <div class="sw-card-grid settings-content">
           <BaseCard>
             <BaseSwitch v-model="settings.evening_enabled" label="Abendliche Erinnerung" />
             <p class="sw-hint">Erinnerung bei geöffnetem Fenster.</p>
@@ -141,12 +148,21 @@ const { settings, dirty, busy, error, success, validation, request, reset } = us
       </fieldset>
     </form>
 
-    <p class="sw-view-note">
+    <p class="sw-view-note settings-note">
       Uhrzeiten gelten für Europe/Zurich. Änderungen werden erst beim Speichern übernommen.
     </p>
   </section>
 </template>
 <style scoped>
+.settings-content,
+.settings-note,
+.actions,
+.validation,
+.success,
+.settings-fields > .sw-hint {
+  margin-inline: 16px;
+}
+
 .settings-fields {
   border: 0;
   padding: 0;

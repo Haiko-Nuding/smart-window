@@ -2,7 +2,7 @@
 import type { Snapshot, AlertEvent } from '../../types/monitoring'
 import { alertLabels, resolutionLabels } from '../../utils/alertLabels'
 import { formatStamp } from '../../utils/format'
-import BaseCard from '../ui/BaseCard.vue'
+import { f7List, f7ListItem, f7BlockTitle, f7BlockFooter } from 'framework7-vue'
 const props = defineProps<{
   snapshot: Snapshot | null
   history: AlertEvent[]
@@ -12,34 +12,43 @@ function roomName(id: string) {
 }
 </script>
 <template>
-  <BaseCard v-if="snapshot" as="details" class="event-history">
-    <summary>Meldungshistorie (letzte 100)</summary>
-    <p v-if="!history.length" class="sw-hint">Noch keine Ereignisse.</p>
-    <div v-for="event in history" :key="event.id" class="history-entry">
-      <strong>{{ alertLabels[event.kind] }} · {{ roomName(event.room_id) }}</strong>
-      <p class="sw-hint">
-        {{ formatStamp(event.created_at) }} ·
-        {{ event.resolved_at ? 'Aufgelöst ' + formatStamp(event.resolved_at) : 'Aktiv'
-        }}{{ event.acknowledged_at ? ' · Bestätigt' : '' }}
-      </p>
-      <p v-if="event.resolution" class="sw-hint">
-        Grund: {{ resolutionLabels[event.resolution] ?? event.resolution }}
-      </p>
-    </div>
-  </BaseCard>
+  <section v-if="snapshot" aria-label="Meldungshistorie">
+    <f7BlockTitle>Meldungshistorie</f7BlockTitle>
+    <details class="history">
+      <summary>Letzte 100 Meldungen</summary>
+      <f7BlockFooter v-if="!history.length">Noch keine Ereignisse.</f7BlockFooter>
+      <f7List v-else strong inset dividers-ios media-list>
+        <f7ListItem
+          v-for="event in history"
+          :key="event.id"
+          :title="alertLabels[event.kind] + ' · ' + roomName(event.room_id)"
+          :subtitle="formatStamp(event.created_at)"
+        >
+          <template #text>
+            {{ event.resolved_at ? 'Aufgelöst ' + formatStamp(event.resolved_at) : 'Aktiv'
+            }}{{ event.acknowledged_at ? ' · Bestätigt' : '' }}
+            <div v-if="event.resolution">
+              Grund: {{ resolutionLabels[event.resolution] ?? event.resolution }}
+            </div>
+          </template>
+        </f7ListItem>
+      </f7List>
+    </details>
+  </section>
 </template>
+
 <style scoped>
-.event-history {
-  margin: 18px 0;
-}
-
-.event-history summary {
+.history summary {
   cursor: pointer;
-  font-weight: 700;
+  background: var(--sw-surface);
+  margin-inline: 16px;
+  border-radius: 12px;
+  padding: 12px 16px;
+  min-height: 44px;
+  font-weight: 650;
 }
 
-.history-entry {
-  padding: 12px 0;
-  border-top: 1px solid var(--sw-border);
+.history :deep(.item-title) {
+  white-space: normal;
 }
 </style>

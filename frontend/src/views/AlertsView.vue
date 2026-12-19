@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useMonitoring } from '../composables/useMonitoring'
-import SectionHeader from '../components/ui/SectionHeader.vue'
+import { useAppMonitoring } from '../composables/useAppMonitoring'
+import { f7, f7ready } from 'framework7-vue'
 import BaseNotice from '../components/ui/BaseNotice.vue'
 import ActiveAlerts from '../components/alerts/ActiveAlerts.vue'
 import NightOverrides from '../components/alerts/NightOverrides.vue'
@@ -17,12 +17,30 @@ const {
   acknowledge,
   override,
   refresh,
-} = useMonitoring(true)
+} = useAppMonitoring()
+
+async function confirmAlert(id: string) {
+  if (acting.value || monitorError.value) return
+  await acknowledge(id)
+  if (actionError.value || monitorError.value) return
+  if (
+    ![...active.value, ...history.value].some((event) => event.id === id && event.acknowledged_at)
+  )
+    return
+  f7ready(() => {
+    f7.toast
+      .create({
+        text: 'Warnung bestätigt',
+        position: 'bottom',
+        closeTimeout: 2200,
+        destroyOnClose: true,
+      })
+      .open()
+  })
+}
 </script>
 <template>
-  <section class="sw-view" aria-labelledby="alerts-title">
-    <SectionHeader eyebrow="ÜBERWACHUNG" title="Warnlogik" title-id="alerts-title" />
-    <p class="sw-view-intro">Deine Regeln für Fenster und Raumklima.</p>
+  <section class="sw-view" aria-label="Warnlogik">
     <BaseNotice v-if="monitorError" role="alert"
       >Aktualisierung fehlgeschlagen: {{ monitorError }}.
       {{
@@ -39,7 +57,7 @@ const {
       :active="active"
       :monitor-error="monitorError"
       :acting="acting"
-      @acknowledge="acknowledge"
+      @acknowledge="confirmAlert"
     />
     <NightOverrides
       :snapshot="snapshot"
@@ -47,7 +65,13 @@ const {
       :acting="acting"
       @override="override"
     />
-    <AlertHistory :snapshot="snapshot" :history="history" />
     <WarningSettings @saved="refresh" />
+    <AlertHistory :snapshot="snapshot" :history="history" />
   </section>
 </template>
+
+<style scoped>
+.sw-view :deep(.notice) {
+  margin-inline: 16px;
+}
+</style>

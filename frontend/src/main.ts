@@ -1,10 +1,22 @@
 import { createApp } from 'vue'
+import Framework7 from 'framework7'
+import Swipeout from 'framework7/components/swipeout'
+import Toggle from 'framework7/components/toggle'
+import Notification from 'framework7/components/notification'
+import Toast from 'framework7/components/toast'
+import Framework7Vue from 'framework7-vue/bundle'
+import 'framework7/css'
+import 'framework7/components/swipeout/css'
+import 'framework7/components/toggle/css'
+import 'framework7/components/notification/css'
+import 'framework7/components/toast/css'
 import '@fontsource-variable/nunito-sans'
 
 import App from './App.vue'
 import router from './router'
 import { registerServiceWorker } from './services/pwa'
 
+Framework7.use([Framework7Vue, Swipeout, Toggle, Notification, Toast])
 createApp(App).use(router).mount('#app')
 
 registerServiceWorker()

@@ -29,6 +29,7 @@ withDefaults(
 <style scoped>
 .sw-button {
   display: inline-flex;
+  width: auto;
   align-items: center;
   justify-content: center;
   gap: 7px;

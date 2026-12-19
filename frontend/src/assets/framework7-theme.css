@@ -1,0 +1,76 @@
+/* Framework7 design tokens for the app shell and native lists. */
+:root {
+  --f7-font-family: var(--sw-font);
+  --f7-theme-color: var(--sw-green);
+  --f7-page-bg-color: var(--sw-surface);
+  --f7-bars-bg-color: var(--sw-surface);
+  --f7-navbar-text-color: var(--sw-ink);
+  --f7-navbar-large-title-text-color: var(--sw-ink);
+  --f7-navbar-large-title-font-size: 30px;
+  --f7-navbar-large-title-letter-spacing: -0.04em;
+  --f7-list-strong-bg-color: var(--sw-surface);
+  --f7-list-item-border-color: var(--sw-border);
+  --f7-list-item-title-font-size: 15px;
+  --f7-list-item-subtitle-font-size: 13px;
+  --f7-list-item-text-font-size: 13px;
+  --f7-block-title-font-size: 13px;
+  --f7-block-title-text-color: var(--sw-muted);
+  --f7-list-inset-side-margin: 16px;
+  --f7-list-inset-border-radius: 12px;
+  --f7-list-margin-vertical: 12px;
+  --f7-block-margin-vertical: 16px;
+  --f7-tabbar-link-active-color: var(--sw-green);
+}
+
+.sw-native-page {
+  --f7-toolbar-height: 64px;
+  --f7-text-color: var(--sw-ink);
+}
+
+.sw-native-page.sw-alert-page {
+  --f7-page-bg-color: #f2f2f2;
+}
+
+.sw-native-page .page-content {
+  background: var(--f7-page-bg-color);
+}
+
+.sw-native-page .navbar {
+  --f7-navbar-bg-color: var(--f7-page-bg-color);
+}
+
+.sw-native-page .navbar .title-large {
+  background: var(--f7-page-bg-color);
+}
+
+.sw-native-page .navbar-large-collapsed .title-large {
+  visibility: hidden;
+}
+
+.sw-native-page .toolbar {
+  --f7-toolbar-bg-color: var(--sw-surface);
+}
+
+.sw-native-page .toast {
+  font-family: var(--sw-font);
+}
+
+.sw-native-page .navbar .navbar-brand {
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.sw-native-page .sw-tabbar.toolbar-bottom {
+  background: var(--sw-surface);
+  border-top: 1px solid var(--sw-border);
+}
+
+.sw-native-page .sw-tabbar.toolbar-bottom::before,
+.sw-native-page .sw-tabbar.toolbar-bottom::after {
+  display: none;
+}
+
+.sw-native-page .sw-tabbar.toolbar-bottom .toolbar-inner {
+  padding-bottom: 0;
+}

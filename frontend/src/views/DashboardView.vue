@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDashboard } from '../composables/useDashboard'
-import { useMonitoring } from '../composables/useMonitoring'
+import { useAppMonitoring } from '../composables/useAppMonitoring'
 import ConnectionStatus from '../components/dashboard/ConnectionStatus.vue'
 import DashboardSummary from '../components/dashboard/DashboardSummary.vue'
 import RoomList from '../components/dashboard/RoomList.vue'
@@ -19,7 +19,7 @@ const {
   lastUpdate,
   refreshData,
 } = useDashboard()
-const { snapshot, monitorError, refresh: refreshMonitoring } = useMonitoring()
+const { snapshot, monitorError, refresh: refreshMonitoring } = useAppMonitoring()
 function refresh() {
   void refreshData()
   void refreshMonitoring()
