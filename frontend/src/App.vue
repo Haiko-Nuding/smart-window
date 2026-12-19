@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
-import { f7App, f7View, f7Page, f7Navbar, f7ready, f7 } from 'framework7-vue'
+import { f7App, f7View, f7Page, f7ready, f7 } from 'framework7-vue'
 import AppHero from './components/layout/AppHero.vue'
 import AppNavigation from './components/layout/AppNavigation.vue'
 import { provideAppMonitoring } from './composables/useAppMonitoring'
@@ -13,10 +13,6 @@ const route = useRoute()
 const { active, snapshot, monitorError, refresh } = provideAppMonitoring()
 const preferences = provideAppSettings(refresh)
 const unread = computed(() => active.value.filter((event) => !event.acknowledged_at).length)
-const title = computed(() =>
-  route.name === 'alerts' ? 'Warnlogik' : route.name === 'floorplan' ? '3D View' : 'Dashboard',
-)
-const collapseProgress = ref(0)
 const seen = new Set<string>()
 let initialized = false
 let disposed = false
@@ -69,19 +65,11 @@ watch(preferences.saving, (saving, wasSaving) => {
   })
 })
 
-function scrollPage(event: Event) {
-  const el = event.target
-  if (!(el instanceof HTMLElement) || !el.classList.contains('page-content')) return
-  const height =
-    Number.parseFloat(getComputedStyle(el).getPropertyValue('--f7-navbar-large-title-height')) || 52
-  collapseProgress.value = Math.max(0, Math.min(1, el.scrollTop / height))
-}
 watch(
   () => route.name,
   async () => {
     await nextTick()
     document.querySelector('.sw-native-page > .page-content')?.scrollTo(0, 0)
-    collapseProgress.value = 0
   },
 )
 onBeforeUnmount(() => {
@@ -94,22 +82,16 @@ onBeforeUnmount(() => {
   <f7App name="Smart Window" theme="ios" :dark-mode="false" :colors="{ primary: '#216356' }">
     <f7View main :router="false">
       <f7Page
-        navbar-large
+        no-navbar
         class="sw-native-page"
         :class="{ 'sw-alert-page': route.name === 'alerts' }"
-        @scroll.capture="scrollPage"
       >
         <template #fixed>
-          <f7Navbar
-            :title="title"
-            large
-            :class="{ 'navbar-large-collapsed': collapseProgress === 1 }"
-            :style="{ '--f7-navbar-large-collapse-progress': collapseProgress }"
-          />
           <AppNavigation :count="unread" :stale="!!monitorError || !snapshot" />
         </template>
         <main class="app-shell" :class="{ 'alerts-shell': route.name === 'alerts' }">
           <AppHero v-if="route.name === 'dashboard'" :compact="false" />
+          <h1 v-else-if="route.name === 'alerts'" class="alerts-page-title">Warnlogik</h1>
           <RouterView />
         </main>
       </f7Page>
@@ -127,6 +109,13 @@ onBeforeUnmount(() => {
 .app-shell.alerts-shell {
   max-width: 700px;
   padding: 0 0 20px;
+}
+
+.alerts-page-title {
+  margin: 16px 16px 8px;
+  font-size: 30px;
+  line-height: 1.2;
+  color: var(--sw-ink);
 }
 
 @media (min-width: 640px) {

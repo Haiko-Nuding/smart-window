@@ -120,11 +120,11 @@ function acknowledge(event: AlertEvent) {
 }
 
 .alert-title.warning {
-  color: var(--sw-unknown);
+  color: var(--sw-warning);
 }
 
 .alert-title.critical {
-  color: var(--sw-closed);
+  color: var(--sw-critical);
 }
 
 .active-alerts :deep(.item-title) {

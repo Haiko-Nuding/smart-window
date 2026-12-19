@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { f7Card } from 'framework7-vue'
+
 withDefaults(
   defineProps<{
     variant?: 'default' | 'room' | 'stat' | 'compact'
@@ -11,7 +13,11 @@ withDefaults(
 </script>
 
 <template>
-  <component :is="as" class="sw-card" :class="[variant, 'tone-' + tone, { stale }]"
+  <component
+    :is="as === 'article' ? f7Card : as"
+    :role="as === 'article' ? 'article' : undefined"
+    class="sw-card"
+    :class="[variant, 'tone-' + tone, { stale }]"
     ><slot
   /></component>
 </template>
@@ -19,6 +25,8 @@ withDefaults(
 <style scoped>
 .sw-card {
   min-width: 0;
+  margin: 0;
+  box-shadow: none;
   border: 1px solid var(--sw-border);
   border-radius: var(--sw-radius-card);
   padding: 18px;
@@ -50,14 +58,20 @@ withDefaults(
   background: var(--sw-open-bg);
 }
 
-.sw-card.tone-closed,
-.sw-card.tone-critical {
+.sw-card.tone-closed {
   background: var(--sw-closed-bg);
 }
 
-.sw-card.tone-unknown,
-.sw-card.tone-warning {
+.sw-card.tone-critical {
+  background: var(--sw-critical-bg);
+}
+
+.sw-card.tone-unknown {
   background: var(--sw-unknown-bg);
+}
+
+.sw-card.tone-warning {
+  background: var(--sw-warning-bg);
 }
 
 .sw-card.stale {

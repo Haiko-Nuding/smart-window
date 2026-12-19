@@ -16,12 +16,18 @@
   --sw-surface: #fff;
   --sw-metric-bg: #f7f9f8;
 
-  --sw-open: #237443;
-  --sw-open-bg: #eaf6ed;
-  --sw-closed: #b42318;
-  --sw-closed-bg: #fdecec;
-  --sw-unknown: #92600a;
-  --sw-unknown-bg: #fff4dd;
+  /* Window state is independent of warning severity. */
+  --sw-open: #a95000;
+  --sw-open-bg: #fff3dc;
+  --sw-closed: #176b62;
+  --sw-closed-bg: #e8f7f3;
+  --sw-unknown: #576461;
+  --sw-unknown-bg: #f2f2f2;
+
+  --sw-warning: #92600a;
+  --sw-warning-bg: #fff4dd;
+  --sw-critical: #b42318;
+  --sw-critical-bg: #fdecec;
 
   --sw-radius-button: 12px;
   --sw-radius-card: 18px;

@@ -208,6 +208,6 @@ const {
 }
 
 .status-error {
-  color: var(--sw-closed);
+  color: var(--sw-critical);
 }
 </style>

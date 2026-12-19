@@ -4,10 +4,6 @@
   --f7-theme-color: var(--sw-green);
   --f7-page-bg-color: var(--sw-surface);
   --f7-bars-bg-color: var(--sw-surface);
-  --f7-navbar-text-color: var(--sw-ink);
-  --f7-navbar-large-title-text-color: var(--sw-ink);
-  --f7-navbar-large-title-font-size: 30px;
-  --f7-navbar-large-title-letter-spacing: -0.04em;
   --f7-list-strong-bg-color: var(--sw-surface);
   --f7-list-item-border-color: var(--sw-border);
   --f7-list-item-title-font-size: 15px;
@@ -37,18 +33,6 @@
 
 .sw-native-page .page-content {
   background: var(--f7-page-bg-color);
-}
-
-.sw-native-page .navbar {
-  --f7-navbar-bg-color: var(--f7-page-bg-color);
-}
-
-.sw-native-page .navbar .title-large {
-  background: var(--f7-page-bg-color);
-}
-
-.sw-native-page .navbar-large-collapsed .title-large {
-  visibility: hidden;
 }
 
 .sw-native-page .toolbar {
