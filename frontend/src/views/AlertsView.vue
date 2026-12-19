@@ -21,24 +21,16 @@ const {
 </script>
 <template>
   <section class="sw-view" aria-labelledby="alerts-title">
-    <SectionHeader
-      eyebrow="ÜBERWACHUNG"
-      title="Warnlogik"
-      title-id="alerts-title"
-    />
+    <SectionHeader eyebrow="ÜBERWACHUNG" title="Warnlogik" title-id="alerts-title" />
     <p class="sw-view-intro">Deine Regeln für Fenster und Raumklima.</p>
     <BaseNotice v-if="monitorError" role="alert"
       >Aktualisierung fehlgeschlagen: {{ monitorError }}.
       {{
-        snapshot
-          ? 'Letzte bekannte Daten werden angezeigt.'
-          : 'Noch keine bestätigten Daten.'
+        snapshot ? 'Letzte bekannte Daten werden angezeigt.' : 'Noch keine bestätigten Daten.'
       }}</BaseNotice
     >
     <BaseNotice v-if="actionError" role="alert">{{ actionError }}</BaseNotice>
-    <BaseNotice v-if="snapshot && !snapshot.enabled"
-      >Überwachung deaktiviert.</BaseNotice
-    >
+    <BaseNotice v-if="snapshot && !snapshot.enabled">Überwachung deaktiviert.</BaseNotice>
     <BaseNotice v-if="snapshot && snapshot.rooms.some((r) => !r.fresh)"
       >Mindestens ein Monitoring-Zustand ist nicht aktuell.</BaseNotice
     >

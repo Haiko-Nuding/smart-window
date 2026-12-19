@@ -23,18 +23,12 @@ const emit = defineEmits<{ override: [id: string, enabled: boolean] }>()
               : 'Keine Nachtausnahme'
           }}
         </p>
-        <p class="sw-hint">
-          Geräteüberwachung bleibt bei aktivierter Überwachung eingeschaltet.
-        </p>
+        <p class="sw-hint">Geräteüberwachung bleibt bei aktivierter Überwachung eingeschaltet.</p>
         <BaseButton
           class="event-action"
           :disabled="acting || !!monitorError"
           @click="emit('override', room.room_id, !room.override_active)"
-          >{{
-            room.override_active
-              ? 'Ausnahme beenden'
-              : 'Für diese Nacht erlauben'
-          }}</BaseButton
+          >{{ room.override_active ? 'Ausnahme beenden' : 'Für diese Nacht erlauben' }}</BaseButton
         >
       </BaseCard>
     </div>

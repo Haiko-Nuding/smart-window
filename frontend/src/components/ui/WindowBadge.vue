@@ -4,9 +4,7 @@ import { windowLabels } from '../../utils/format'
 defineProps<{ state: WindowState; plain?: boolean }>()
 </script>
 <template>
-  <span class="window-badge" :class="[state, { plain }]">{{
-    windowLabels[state]
-  }}</span>
+  <span class="window-badge" :class="[state, { plain }]">{{ windowLabels[state] }}</span>
 </template>
 <style scoped>
 .window-badge {
@@ -16,18 +14,22 @@ defineProps<{ state: WindowState; plain?: boolean }>()
   border-radius: 999px;
   white-space: nowrap;
 }
+
 .open {
   color: var(--sw-open);
   background: var(--sw-open-bg);
 }
+
 .closed {
   color: var(--sw-closed);
   background: var(--sw-closed-bg);
 }
+
 .unknown {
   color: var(--sw-unknown);
   background: var(--sw-unknown-bg);
 }
+
 .plain {
   background: transparent;
   padding: 0;

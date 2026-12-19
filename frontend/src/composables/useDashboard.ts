@@ -20,8 +20,7 @@ export function useDashboard() {
   const stale = computed(
     () =>
       !!system.value &&
-      (!!error.value ||
-        (lastSuccess.value !== null && now.value - lastSuccess.value > 15000)),
+      (!!error.value || (lastSuccess.value !== null && now.value - lastSuccess.value > 15000)),
   )
   const lastUpdate = computed(() =>
     system.value

@@ -1,10 +1,6 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import type { Snapshot, AlertEvent } from '../types/monitoring'
-import {
-  getMonitoring,
-  acknowledgeAlert,
-  setNightOverride,
-} from '../services/monitoring'
+import { getMonitoring, acknowledgeAlert, setNightOverride } from '../services/monitoring'
 
 export function useMonitoring(withAlerts = false) {
   const snapshot = ref<Snapshot | null>(null)
@@ -28,8 +24,7 @@ export function useMonitoring(withAlerts = false) {
       if (c.signal.aborted) throw new Error('Zeitüberschreitung')
       if (
         !Array.isArray(s.rooms) ||
-        (withAlerts &&
-          (!Array.isArray(s.active_alerts) || !Array.isArray(s.alert_history)))
+        (withAlerts && (!Array.isArray(s.active_alerts) || !Array.isArray(s.alert_history)))
       ) {
         throw new Error('Ungültige Monitoring-Antwort')
       }
@@ -40,8 +35,7 @@ export function useMonitoring(withAlerts = false) {
     } catch (e) {
       // Keep the last successful snapshot visible, but explicitly mark it stale.
       if (!disposed && pending === c)
-        monitorError.value =
-          e instanceof Error ? e.message : 'Abruf fehlgeschlagen'
+        monitorError.value = e instanceof Error ? e.message : 'Abruf fehlgeschlagen'
     } finally {
       clearTimeout(timeout)
       if (pending === c) pending = undefined
@@ -60,9 +54,7 @@ export function useMonitoring(withAlerts = false) {
       await run(c.signal)
     } catch (e) {
       if (!disposed)
-        actionError.value =
-          'Aktion nicht bestätigt. ' +
-          (e instanceof Error ? e.message : 'Fehler')
+        actionError.value = 'Aktion nicht bestätigt. ' + (e instanceof Error ? e.message : 'Fehler')
     } finally {
       clearTimeout(timeout)
       action = undefined

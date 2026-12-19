@@ -9,5 +9,7 @@ export default createRouter({
     { path: '/alerts', name: 'alerts', component: () => import('../views/AlertsView.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
-  scrollBehavior() { return { top: 0 } },
+  scrollBehavior() {
+    return { top: 0 }
+  },
 })

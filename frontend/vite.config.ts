@@ -6,8 +6,8 @@ export default defineConfig({
 
   preview: {
     proxy: {
-      '/api': { target: 'http://backend:8000', changeOrigin: true }
-    }
+      '/api': { target: 'http://backend:8000', changeOrigin: true },
+    },
   },
 
   server: {
@@ -18,8 +18,8 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://backend:8000',
-        changeOrigin: true
-      }
-    }
-  }
+        changeOrigin: true,
+      },
+    },
+  },
 })

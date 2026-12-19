@@ -24,17 +24,9 @@ const dataLabels = {
 }
 const currentDuration = computed(() => {
   const r = props.monitor
-  if (
-    props.monitorError ||
-    !r?.fresh ||
-    r.timing_uncertain ||
-    !r.opened_at ||
-    !props.checkedAt
-  )
+  if (props.monitorError || !r?.fresh || r.timing_uncertain || !r.opened_at || !props.checkedAt)
     return 'Unbekannt'
-  return duration(
-    (Date.parse(props.checkedAt) - Date.parse(r.opened_at)) / 1000,
-  )
+  return duration((Date.parse(props.checkedAt) - Date.parse(r.opened_at)) / 1000)
 })
 </script>
 <template>
@@ -69,11 +61,7 @@ const currentDuration = computed(() => {
     </div>
     <div class="metrics">
       <MetricCard label="Temperatur" :value="room.temperature_c" unit="°C" />
-      <MetricCard
-        label="Luftfeuchtigkeit"
-        :value="room.humidity_percent"
-        unit="%"
-      />
+      <MetricCard label="Luftfeuchtigkeit" :value="room.humidity_percent" unit="%" />
     </div>
     <div class="sw-window-history">
       <template
@@ -88,9 +76,7 @@ const currentDuration = computed(() => {
         <p v-if="room.window === 'open'">
           Geöffnet seit:
           <strong>{{
-            monitor?.timing_uncertain
-              ? 'Unbekannt'
-              : formatStamp(monitor?.opened_at)
+            monitor?.timing_uncertain ? 'Unbekannt' : formatStamp(monitor?.opened_at)
           }}</strong>
         </p>
         <p v-else>
@@ -98,13 +84,9 @@ const currentDuration = computed(() => {
           <strong>{{ formatStamp(monitor?.last_opened_at) }}</strong>
         </p>
         <p>
-          {{
-            room.window === 'open' ? 'Öffnungsdauer' : 'Letzte Öffnungsdauer'
-          }}:
+          {{ room.window === 'open' ? 'Öffnungsdauer' : 'Letzte Öffnungsdauer' }}:
           <strong>{{
-            room.window === 'open'
-              ? currentDuration
-              : duration(monitor?.last_open_duration)
+            room.window === 'open' ? currentDuration : duration(monitor?.last_open_duration)
           }}</strong>
         </p>
       </template>
@@ -115,9 +97,7 @@ const currentDuration = computed(() => {
           <strong>{{ formatStamp(monitor?.suppressed_until) }}</strong>
         </p>
         <p v-if="(monitor?.active_alert_count ?? 0) > 0">
-          <RouterLink to="/alerts"
-            >{{ monitor?.active_alert_count }} aktive Meldung(en)</RouterLink
-          >
+          <RouterLink to="/alerts">{{ monitor?.active_alert_count }} aktive Meldung(en)</RouterLink>
         </p>
         <p
           v-else-if="
@@ -129,18 +109,10 @@ const currentDuration = computed(() => {
           <RouterLink to="/alerts">Warnzeit läuft</RouterLink>
         </p>
         <p v-else>
-          {{
-            enabled
-              ? 'Keine gespeicherten aktiven Warnungen'
-              : 'Überwachung deaktiviert'
-          }}
+          {{ enabled ? 'Keine gespeicherten aktiven Warnungen' : 'Überwachung deaktiviert' }}
         </p>
       </template>
-      <p v-else>
-        Warnstatus nicht bestätigt{{
-          monitorError ? ' – Abruf fehlgeschlagen' : ''
-        }}.
-      </p>
+      <p v-else>Warnstatus nicht bestätigt{{ monitorError ? ' – Abruf fehlgeschlagen' : '' }}.</p>
     </div>
 
     <div class="room-foot">
@@ -154,6 +126,7 @@ const currentDuration = computed(() => {
   align-items: center;
   gap: 10px;
 }
+
 .sw-room-icon {
   flex: 0 0 44px;
   height: 44px;
@@ -163,44 +136,53 @@ const currentDuration = computed(() => {
   background: var(--sw-neutral);
   color: var(--sw-muted);
 }
+
 .sw-room-icon svg {
   width: 26px;
   height: 26px;
 }
+
 .sw-room-icon.open {
   color: var(--sw-open);
   background: var(--sw-open-bg);
 }
+
 .sw-room-icon.closed {
   color: var(--sw-closed);
   background: var(--sw-closed-bg);
 }
+
 .sw-room-icon.unknown {
   color: var(--sw-unknown);
   background: var(--sw-unknown-bg);
 }
+
 .room-name {
   flex: 1;
   min-width: 0;
 }
+
 .room-name h3 {
   font-size: 1.05rem;
   letter-spacing: -0.02em;
   margin: 0;
   overflow-wrap: anywhere;
 }
+
 .room-name p {
   font-size: 0.66rem;
   color: var(--sw-muted);
   margin: 4px 0 0;
   overflow-wrap: anywhere;
 }
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 17px 0 13px;
 }
+
 .room-foot {
   display: flex;
   gap: 7px;
@@ -209,6 +191,7 @@ const currentDuration = computed(() => {
   font-size: 0.73rem;
   padding: 2px 0;
 }
+
 .sw-window-history {
   border-top: 1px solid var(--sw-border);
   margin-top: 14px;
@@ -216,28 +199,35 @@ const currentDuration = computed(() => {
   font-size: 0.82rem;
   color: var(--sw-muted);
 }
+
 .sw-window-history p {
   margin: 6px 0;
 }
+
 .sw-window-history strong {
   color: var(--sw-ink);
 }
+
 .sw-window-history a {
   color: var(--sw-burnt);
 }
+
 @media (max-width: 340px) {
   .room-head {
     gap: 7px;
   }
+
   .sw-room-icon {
     flex-basis: 36px;
     height: 36px;
   }
 }
+
 @media (min-width: 900px) {
   .metrics {
     gap: 12px;
   }
+
   .room-name h3 {
     font-size: 1.2rem;
   }

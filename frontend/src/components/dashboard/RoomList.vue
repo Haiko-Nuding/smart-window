@@ -28,6 +28,7 @@ defineProps<{
   display: grid;
   gap: 14px;
 }
+
 @media (min-width: 640px) {
   .rooms {
     grid-template-columns: repeat(2, minmax(0, 1fr));

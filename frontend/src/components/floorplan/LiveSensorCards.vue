@@ -7,25 +7,14 @@ defineProps<{ rooms: RoomStatus[] }>()
 </script>
 <template>
   <div class="live" aria-label="Live-Sensorzustände">
-    <BaseCard
-      v-for="room in rooms"
-      :key="room.id"
-      variant="compact"
-      class="room"
-    >
+    <BaseCard v-for="room in rooms" :key="room.id" variant="compact" class="room">
       <strong>{{ room.name }}</strong>
       <WindowBadge :state="room.window" plain />
       <small
-        >{{
-          room.temperature_c === null
-            ? '—'
-            : formatValue(room.temperature_c) + ' °C'
-        }}
+        >{{ room.temperature_c === null ? '—' : formatValue(room.temperature_c) + ' °C' }}
         ·
         {{
-          room.humidity_percent === null
-            ? '—'
-            : formatValue(room.humidity_percent) + ' %'
+          room.humidity_percent === null ? '—' : formatValue(room.humidity_percent) + ' %'
         }}</small
       >
     </BaseCard>
@@ -38,16 +27,19 @@ defineProps<{ rooms: RoomStatus[] }>()
   gap: 10px;
   margin-block: 12px;
 }
+
 .room {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 6px;
   font-size: 0.9rem;
 }
+
 .room small {
   grid-column: 1 / -1;
   color: var(--sw-muted);
 }
+
 @media (min-width: 640px) {
   .live {
     grid-template-columns: repeat(2, minmax(0, 1fr));

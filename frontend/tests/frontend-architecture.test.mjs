@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { apiJson, apiRequest } from '../src/services/api.ts'
 import { duration, formatValue, windowLabels } from '../src/utils/format.ts'
 
-test('API client preserves relative API prefix and no-store', async t => {
+test('API client preserves relative API prefix and no-store', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, '/api/v1/status')
     assert.equal(options.cache, 'no-store')
@@ -14,7 +14,7 @@ test('API client preserves relative API prefix and no-store', async t => {
   assert.deepEqual(await apiJson('/status', { signal }), { rooms: [] })
 })
 
-test('API client forwards method, JSON body and signal without injecting credentials', async t => {
+test('API client forwards method, JSON body and signal without injecting credentials', async (t) => {
   const signal = new AbortController().signal
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, '/api/v1/settings')
@@ -24,13 +24,18 @@ test('API client forwards method, JSON body and signal without injecting credent
     assert.deepEqual(options.headers, { 'Content-Type': 'application/json' })
     return Response.json({ enabled: true })
   })
-  assert.deepEqual(await apiJson('/settings', {
-    method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: '{"enabled":true}', signal,
-  }), { enabled: true })
+  assert.deepEqual(
+    await apiJson('/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"enabled":true}',
+      signal,
+    }),
+    { enabled: true },
+  )
 })
 
-test('non-success responses are rejected', async t => {
+test('non-success responses are rejected', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }))
   await assert.rejects(apiRequest('/settings', { method: 'PUT' }), /HTTP 403/)
 })

@@ -10,9 +10,7 @@ const props = defineProps<{
 const model = defineModel<T>({ required: true })
 function update(event: Event) {
   const input = event.target as HTMLInputElement
-  model.value = (
-    props.type === 'number' ? input.valueAsNumber : input.value
-  ) as T
+  model.value = (props.type === 'number' ? input.valueAsNumber : input.value) as T
 }
 </script>
 <template>
@@ -38,6 +36,7 @@ function update(event: Event) {
   font-size: 0.86rem;
   font-weight: 650;
 }
+
 .field input {
   width: 100%;
   min-width: 0;
@@ -50,6 +49,7 @@ function update(event: Event) {
   font: inherit;
   font-size: 1rem;
 }
+
 .field input:focus-visible {
   outline: 3px solid var(--sw-green);
   outline-offset: 2px;

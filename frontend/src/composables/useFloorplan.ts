@@ -51,8 +51,7 @@ export function useFloorplan() {
   }
 
   function updateScene() {
-    if (scene && model.value)
-      scene.hass = makeSceneContext(model.value.bindings, status.value)
+    if (scene && model.value) scene.hass = makeSceneContext(model.value.bindings, status.value)
   }
 
   async function loadRenderer() {
@@ -104,9 +103,7 @@ export function useFloorplan() {
       element.hideControls = false
       element.style.display = 'block'
       element.style.height = '100%'
-      element.addEventListener('hass-more-info', (event) =>
-        event.stopPropagation(),
-      )
+      element.addEventListener('hass-more-info', (event) => event.stopPropagation())
       scene = element
       host.value.replaceChildren(element)
       await element.updateComplete
@@ -114,9 +111,7 @@ export function useFloorplan() {
     } catch (error) {
       if (!disposed)
         rendererError.value =
-          error instanceof Error
-            ? error.message
-            : 'Renderer konnte nicht gestartet werden.'
+          error instanceof Error ? error.message : 'Renderer konnte nicht gestartet werden.'
     }
   }
 
@@ -129,11 +124,7 @@ export function useFloorplan() {
     try {
       const result = await readWithTimeout(request, getFloorplan)
       if (disposed) return
-      if (
-        result.version !== 1 ||
-        !Array.isArray(result.plan?.rooms) ||
-        !result.bindings
-      )
+      if (result.version !== 1 || !Array.isArray(result.plan?.rooms) || !result.bindings)
         throw new Error('Ungültiges Modell.')
       const changed = !model.value || result.revision !== model.value.revision
       model.value = result
@@ -210,8 +201,7 @@ export function useFloorplan() {
       Object.keys(model.value?.bindings ?? {}).some(
         (id) =>
           !status.value?.rooms.some(
-            (r) =>
-              r.id === id && (r.window === 'open' || r.window === 'closed'),
+            (r) => r.id === id && (r.window === 'open' || r.window === 'closed'),
           ),
       ),
   )

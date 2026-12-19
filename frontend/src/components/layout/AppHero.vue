@@ -23,6 +23,7 @@ const showLogo = ref(true)
   text-align: center;
   padding: 10px 0 24px;
 }
+
 .sw-brand {
   display: flex;
   align-items: center;
@@ -34,12 +35,14 @@ const showLogo = ref(true)
   color: var(--sw-muted);
   text-transform: uppercase;
 }
+
 .sw-brand span {
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: var(--sw-orange);
 }
+
 .sw-logo {
   display: block;
   width: clamp(150px, 55vw, 210px);
@@ -48,6 +51,7 @@ const showLogo = ref(true)
   margin: 18px auto 10px;
   object-fit: contain;
 }
+
 .sw-hero h1 {
   margin: 10px 0 4px;
   font-size: clamp(2rem, 8vw, 3rem);
@@ -55,28 +59,35 @@ const showLogo = ref(true)
   letter-spacing: -0.055em;
   font-weight: 800;
 }
+
 .sw-hero h1 span {
   color: var(--sw-burnt);
 }
+
 .sw-hero p {
   margin: 10px 0 0;
   color: var(--sw-muted);
   font-size: 0.92rem;
 }
+
 .sw-hero-compact .sw-logo {
   width: 88px;
   margin-block: 10px 6px;
 }
+
 .sw-hero-compact h1 {
   font-size: clamp(1.55rem, 5vw, 2rem);
 }
+
 .sw-hero-compact p {
   margin-top: 6px;
 }
+
 @media (min-width: 640px) {
   .sw-logo {
     width: clamp(220px, 30vw, 300px);
   }
+
   .sw-hero {
     padding-bottom: 32px;
   }

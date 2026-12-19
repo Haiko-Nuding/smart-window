@@ -19,11 +19,13 @@ const model = defineModel<boolean>({ required: true })
   gap: 12px;
   min-height: 44px;
 }
+
 .toggle-row small {
   display: block;
   font-size: 0.78rem;
   color: var(--sw-muted);
 }
+
 .toggle-row input {
   appearance: none;
   width: 48px;
@@ -35,6 +37,7 @@ const model = defineModel<boolean>({ required: true })
   flex: 0 0 48px;
   cursor: pointer;
 }
+
 .toggle-row input::before {
   content: '';
   position: absolute;
@@ -46,14 +49,17 @@ const model = defineModel<boolean>({ required: true })
   background: var(--sw-surface);
   box-shadow: 0 1px 3px #0003;
 }
+
 .toggle-row input:checked {
   background: var(--sw-mint);
   border-color: var(--sw-green);
 }
+
 .toggle-row input:checked::before {
   transform: translateX(20px);
   background: var(--sw-green);
 }
+
 .toggle-row input:focus-visible {
   outline: 3px solid var(--sw-green);
   outline-offset: 2px;

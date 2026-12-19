@@ -25,6 +25,7 @@ p {
   font-weight: 650;
   color: var(--sw-muted);
 }
+
 strong {
   display: block;
   font-size: 1.5rem;
@@ -33,27 +34,33 @@ strong {
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
+
 strong.open {
   color: var(--sw-open);
 }
+
 strong.closed {
   color: var(--sw-closed);
 }
+
 strong.unknown {
   color: var(--sw-unknown);
 }
+
 small {
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--sw-muted);
   letter-spacing: 0;
 }
+
 span {
   display: block;
   margin-top: 8px;
   color: var(--sw-muted);
   font-size: 0.72rem;
 }
+
 @media (min-width: 640px) {
   strong {
     font-size: 1.75rem;

@@ -8,8 +8,7 @@ export function formatStamp(value?: string | null): string {
     : 'Unbekannt'
 }
 export function duration(seconds?: number | null): string {
-  if (seconds == null || !Number.isFinite(seconds) || seconds < 0)
-    return 'Unbekannt'
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return 'Unbekannt'
   const s = Math.floor(seconds)
   return `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ' Std. ' : ''}${Math.floor((s % 3600) / 60)} Min. ${s % 60} Sek.`
 }

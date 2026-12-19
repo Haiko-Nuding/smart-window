@@ -18,11 +18,13 @@ const route = useRoute()
   margin-inline: auto;
   padding: 20px 16px calc(110px + env(safe-area-inset-bottom, 0px));
 }
+
 @media (max-width: 340px) {
   .app-shell {
     padding-inline: 12px;
   }
 }
+
 @media (min-width: 640px) {
   .app-shell {
     padding-inline: 28px;

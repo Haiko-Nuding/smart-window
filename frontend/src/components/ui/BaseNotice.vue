@@ -14,6 +14,7 @@ withDefaults(defineProps<{ role?: 'alert' | 'status' }>(), { role: 'status' })
   margin-bottom: 16px;
   font-size: 0.85rem;
 }
+
 .notice :slotted(p) {
   margin: 6px 0 0;
   line-height: 1.5;

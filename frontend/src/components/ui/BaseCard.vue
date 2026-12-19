@@ -2,14 +2,7 @@
 withDefaults(
   defineProps<{
     variant?: 'default' | 'room' | 'stat' | 'compact'
-    tone?:
-      | 'default'
-      | 'neutral'
-      | 'open'
-      | 'closed'
-      | 'unknown'
-      | 'warning'
-      | 'critical'
+    tone?: 'default' | 'neutral' | 'open' | 'closed' | 'unknown' | 'warning' | 'critical'
     stale?: boolean
     as?: 'article' | 'section' | 'div' | 'details'
   }>(),
@@ -18,10 +11,7 @@ withDefaults(
 </script>
 
 <template>
-  <component
-    :is="as"
-    class="sw-card"
-    :class="[variant, 'tone-' + tone, { stale }]"
+  <component :is="as" class="sw-card" :class="[variant, 'tone-' + tone, { stale }]"
     ><slot
   /></component>
 </template>
@@ -34,50 +24,62 @@ withDefaults(
   padding: 18px;
   background: var(--sw-surface);
 }
+
 .sw-card.room {
   border-radius: var(--sw-radius-room);
   padding: 16px;
   box-shadow: 0 4px 18px #202c2b08;
 }
+
 .sw-card.stat {
   border-radius: var(--sw-radius-stat);
   padding: 15px 13px;
   background: var(--sw-neutral);
 }
+
 .sw-card.compact {
   border-radius: 14px;
   padding: 12px;
 }
+
 .sw-card.tone-neutral {
   background: var(--sw-neutral);
 }
+
 .sw-card.tone-open {
   background: var(--sw-open-bg);
 }
+
 .sw-card.tone-closed,
 .sw-card.tone-critical {
   background: var(--sw-closed-bg);
 }
+
 .sw-card.tone-unknown,
 .sw-card.tone-warning {
   background: var(--sw-unknown-bg);
 }
+
 .sw-card.stale {
   border-style: dashed;
 }
+
 @media (max-width: 340px) {
   .sw-card.room {
     padding: 12px;
   }
 }
+
 @media (min-width: 640px) {
   .sw-card.stat {
     padding: 22px;
   }
+
   .sw-card.room {
     padding: 18px;
   }
 }
+
 @media (min-width: 900px) {
   .sw-card.room {
     padding: 24px;

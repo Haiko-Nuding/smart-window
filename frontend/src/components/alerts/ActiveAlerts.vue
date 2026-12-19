@@ -35,9 +35,7 @@ function roomName(id: string) {
         "
       >
         <h3>{{ alertLabels[event.kind] }}</h3>
-        <p class="sw-hint">
-          {{ roomName(event.room_id) }} · {{ formatStamp(event.created_at) }}
-        </p>
+        <p class="sw-hint">{{ roomName(event.room_id) }} · {{ formatStamp(event.created_at) }}</p>
         <p v-if="event.payload.temperature_c != null">
           Temperatur bei Auslösung:
           {{ event.payload.temperature_c.toFixed(2) }} °C
@@ -46,9 +44,7 @@ function roomName(id: string) {
           class="event-action"
           :disabled="acting || !!monitorError || !!event.acknowledged_at"
           @click="emit('acknowledge', event.id)"
-          >{{
-            event.acknowledged_at ? 'Bestätigt' : 'Warnung bestätigen'
-          }}</BaseButton
+          >{{ event.acknowledged_at ? 'Bestätigt' : 'Warnung bestätigen' }}</BaseButton
         >
       </BaseCard>
     </div>

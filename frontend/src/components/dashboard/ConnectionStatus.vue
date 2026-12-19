@@ -31,6 +31,7 @@ const labels = {
   border-block: 1px solid var(--sw-border);
   padding: 13px 4px;
 }
+
 .connections div {
   display: flex;
   align-items: center;
@@ -38,6 +39,7 @@ const labels = {
   font-size: 0.75rem;
   color: var(--sw-muted);
 }
+
 strong {
   font-weight: 650;
   color: var(--sw-ink);

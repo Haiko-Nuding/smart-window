@@ -52,30 +52,21 @@ function refresh() {
     </SectionHeader>
     <BaseNotice v-if="error || stale">
       <strong>{{
-        error
-          ? 'Verbindung nicht bestätigt'
-          : 'Letzter Datenabruf liegt länger zurück'
+        error ? 'Verbindung nicht bestätigt' : 'Letzter Datenabruf liegt länger zurück'
       }}</strong>
       <p v-if="error">{{ error }}</p>
       <p v-if="system">
-        Die folgenden Werte stammen vom letzten erfolgreichen Abruf und sind
-        möglicherweise veraltet.
+        Die folgenden Werte stammen vom letzten erfolgreichen Abruf und sind möglicherweise
+        veraltet.
       </p>
     </BaseNotice>
-    <p v-if="loading && !system" class="sw-empty" role="status">
-      Sensordaten werden geladen …
-    </p>
+    <p v-if="loading && !system" class="sw-empty" role="status">Sensordaten werden geladen …</p>
     <p v-else-if="!system && !loading && !error" class="sw-empty">
       Noch keine Sensordaten verfügbar.
     </p>
     <div v-if="system">
       <DashboardSummary :rooms="rooms" :stale="stale" />
-      <RoomList
-        :rooms="rooms"
-        :snapshot="snapshot"
-        :monitor-error="monitorError"
-        :stale="stale"
-      />
+      <RoomList :rooms="rooms" :snapshot="snapshot" :monitor-error="monitorError" :stale="stale" />
     </div>
     <footer class="dashboard-footer">
       <p>
@@ -94,9 +85,11 @@ function refresh() {
   color: var(--sw-muted);
   padding-top: 24px;
 }
+
 .dashboard-footer p {
   margin: 3px 0;
 }
+
 .version {
   padding-top: 9px;
 }

@@ -19,15 +19,9 @@ import { RouterLink } from 'vue-router'
         </svg>
         <span>3D View</span>
       </RouterLink>
-      <RouterLink
-        to="/alerts"
-        class="sw-tab"
-        exact-active-class="sw-tab-active"
-      >
+      <RouterLink to="/alerts" class="sw-tab" exact-active-class="sw-tab-active">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4M3 5l2-2M19 3l2 2"
-          />
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4M3 5l2-2M19 3l2 2" />
         </svg>
         <span>Warnlogik</span>
       </RouterLink>
@@ -46,6 +40,7 @@ import { RouterLink } from 'vue-router'
   box-shadow: 0 -5px 24px #202c2b09;
   padding: 9px 12px calc(9px + env(safe-area-inset-bottom, 0px));
 }
+
 .sw-tabbar-inner {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -53,6 +48,7 @@ import { RouterLink } from 'vue-router'
   max-width: 520px;
   margin: auto;
 }
+
 .sw-tab {
   display: flex;
   flex-direction: column;
@@ -67,23 +63,27 @@ import { RouterLink } from 'vue-router'
   font-weight: 650;
   text-decoration: none;
 }
+
 .sw-tab svg {
   width: 24px;
   height: 24px;
   fill: none;
-  stroke: currentColor;
+  stroke: currentcolor;
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
 .sw-tab-active {
   background: var(--sw-mint);
   color: var(--sw-green);
 }
+
 .sw-tab:focus-visible {
   outline: 3px solid var(--sw-green);
   outline-offset: 2px;
 }
+
 @media (hover: hover) {
   .sw-tab:not(.sw-tab-active):hover {
     background: var(--sw-neutral);

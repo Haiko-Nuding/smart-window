@@ -1,12 +1,6 @@
 <script setup lang="ts">
 defineProps<{
-  status:
-    | 'pending'
-    | 'online'
-    | 'unconfirmed'
-    | 'complete'
-    | 'partial'
-    | 'unavailable'
+  status: 'pending' | 'online' | 'unconfirmed' | 'complete' | 'partial' | 'unavailable'
 }>()
 </script>
 <template>
@@ -21,13 +15,16 @@ defineProps<{
   border-radius: 50%;
   background: #8c9692;
 }
+
 .dot.online,
 .dot.complete {
   background: var(--sw-green);
 }
+
 .dot.partial {
   background: var(--sw-orange);
 }
+
 .dot.unconfirmed,
 .dot.unavailable {
   background: var(--sw-error);

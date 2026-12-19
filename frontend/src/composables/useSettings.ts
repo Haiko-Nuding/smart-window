@@ -10,9 +10,7 @@ export function useSettings(onSaved: () => void | Promise<void>) {
   const success = ref('')
   let controller: AbortController | undefined
   let disposed = false
-  const dirty = computed(
-    () => !!settings.value && JSON.stringify(settings.value) !== saved.value,
-  )
+  const dirty = computed(() => !!settings.value && JSON.stringify(settings.value) !== saved.value)
   const validation = computed(() => {
     const s = settings.value
     if (!s) return ''
@@ -26,39 +24,28 @@ export function useSettings(onSaved: () => void | Promise<void>) {
     ]
     if (
       fields.some(
-        ([v, min, max]) =>
-          typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max,
+        ([v, min, max]) => typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max,
       )
     )
       return 'Bitte alle Zahlenfelder innerhalb der angegebenen Grenzen ausfüllen.'
     if (
-      ![
-        s.normal_delay_seconds,
-        s.critical_delay_seconds,
-        s.outage_delay_seconds,
-      ].every(Number.isInteger)
+      ![s.normal_delay_seconds, s.critical_delay_seconds, s.outage_delay_seconds].every(
+        Number.isInteger,
+      )
     )
       return 'Wartezeiten müssen ganze Sekunden sein.'
     if (s.critical_temperature_c >= s.normal_temperature_c)
       return 'Die kritische Temperaturgrenze muss tiefer als die normale sein.'
     if (s.critical_delay_seconds > s.normal_delay_seconds)
       return 'Die kritische Wartezeit darf nicht länger als die normale sein.'
-    if (
-      ![s.reminder_time, s.override_end_time].every((t) =>
-        /^([01]\d|2[0-3]):[0-5]\d$/.test(t),
-      )
-    )
+    if (![s.reminder_time, s.override_end_time].every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)))
       return 'Bitte gültige Uhrzeiten eingeben.'
     return ''
   })
 
   async function request(method: 'GET' | 'PUT') {
     if (busy.value || disposed) return
-    if (
-      method === 'PUT' &&
-      (!settings.value || validation.value || !dirty.value)
-    )
-      return
+    if (method === 'PUT' && (!settings.value || validation.value || !dirty.value)) return
     busy.value = true
     error.value = ''
     success.value = ''
