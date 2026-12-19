@@ -3,11 +3,11 @@ import { computed } from 'vue'
 import type { AlertEvent, Snapshot } from '../../types/monitoring'
 import { alertLabels } from '../../utils/alertLabels'
 import { formatStamp } from '../../utils/format'
+import NativeSectionTitle from '../ui/NativeSectionTitle.vue'
 import {
   f7List,
   f7ListItem,
   f7Block,
-  f7BlockTitle,
   f7BlockFooter,
   f7SwipeoutActions,
   f7SwipeoutButton,
@@ -44,7 +44,7 @@ function acknowledge(event: AlertEvent) {
 
 <template>
   <section class="active-alerts" aria-label="Aktuelle Meldungen">
-    <f7BlockTitle>Aktuelle Meldungen</f7BlockTitle>
+    <NativeSectionTitle title="Aktuelle Meldungen" />
     <f7BlockFooter v-if="!snapshot">Warnstatus nicht bestätigt.</f7BlockFooter>
     <f7Block v-else-if="!monitorError && !active.length && !pendingRooms.length"
       >Keine aktiven Meldungen.</f7Block
@@ -106,19 +106,12 @@ function acknowledge(event: AlertEvent) {
         </template>
       </f7ListItem>
     </f7List>
-    <f7BlockFooter v-if="active.some((event) => !event.acknowledged_at)"
-      >Nach links wischen oder auf Bestätigen tippen.</f7BlockFooter
-    >
   </section>
 </template>
 
 <style scoped>
 .active-alerts {
   --f7-swipeout-button-bg-color: var(--sw-green);
-}
-
-.active-alerts :deep(.block-title) {
-  margin-top: 12px;
 }
 
 .alert-title {

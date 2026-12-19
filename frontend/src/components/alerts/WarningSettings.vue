@@ -1,202 +1,213 @@
 <script setup lang="ts">
 import { useSettings } from '../../composables/useSettings'
 import BaseButton from '../ui/BaseButton.vue'
-import BaseCard from '../ui/BaseCard.vue'
 import BaseNotice from '../ui/BaseNotice.vue'
-import BaseInput from '../ui/BaseInput.vue'
-import BaseSwitch from '../ui/BaseSwitch.vue'
+import NativeSettingInput from '../ui/NativeSettingInput.vue'
 import NativeToggle from '../ui/NativeToggle.vue'
-import { f7List, f7ListItem, f7BlockTitle, f7BlockFooter } from 'framework7-vue'
-const emit = defineEmits<{ saved: [] }>()
-const { settings, dirty, busy, error, success, validation, request, reset } = useSettings(() =>
-  emit('saved'),
-)
+import NativeSectionTitle from '../ui/NativeSectionTitle.vue'
+import { f7List, f7ListItem, f7BlockFooter } from 'framework7-vue'
+
+const {
+  settings,
+  dirty,
+  loading,
+  saving,
+  loadError,
+  saveError,
+  uncertain,
+  validation,
+  load,
+  save,
+  resetDraft,
+} = useSettings()
 </script>
+
 <template>
-  <section aria-label="Warneinstellungen">
-    <BaseNotice v-if="error" role="alert">{{ error }}</BaseNotice>
-    <p v-if="busy && !settings" role="status">Einstellungen werden geladen …</p>
-    <BaseButton v-if="!settings && !busy" @click="request('GET')">Erneut laden</BaseButton>
-    <form v-if="settings" @submit.prevent="request('PUT')">
-      <fieldset class="settings-fields" :disabled="busy">
-        <f7BlockTitle>Überwachung</f7BlockTitle>
-        <f7List strong inset dividers-ios>
+  <section class="warning-settings" aria-label="Warneinstellungen">
+    <NativeSectionTitle
+      title="Überwachung"
+      help="Änderungen werden automatisch gespeichert und im nächsten Monitoring-Zyklus übernommen."
+    />
+    <BaseNotice v-if="loadError" role="alert">{{ loadError }}</BaseNotice>
+    <f7BlockFooter v-if="loading && !settings" role="status"
+      >Einstellungen werden geladen …</f7BlockFooter
+    >
+    <div v-if="loadError && !settings && !loading" class="settings-actions">
+      <BaseButton @click="load">Erneut laden</BaseButton>
+    </div>
+    <form v-if="settings" @submit.prevent>
+      <f7List strong inset dividers-ios>
+        <f7ListItem
+          title="Fensterüberwachung"
+          :footer="settings.enabled ? 'Aktiviert' : 'Deaktiviert'"
+        >
+          <template #after>
+            <NativeToggle v-model="settings.enabled" label="Überwachung" />
+          </template>
+        </f7ListItem>
+      </f7List>
+
+      <NativeSectionTitle
+        title="Einstellungen · Abendliche Erinnerung"
+        help="Erinnert bei geöffnetem Fenster. Uhrzeiten gelten für Europe/Zurich."
+      />
+      <f7List strong inset dividers-ios>
+        <template #list>
           <f7ListItem
-            title="Fensterüberwachung"
-            :footer="settings.enabled ? 'Aktiviert' : 'Deaktiviert'"
+            title="Erinnerung"
+            :footer="settings.evening_enabled ? 'Aktiviert' : 'Deaktiviert'"
           >
             <template #after>
-              <NativeToggle v-model="settings.enabled" label="Überwachung" :disabled="busy" />
+              <NativeToggle v-model="settings.evening_enabled" label="Abendliche Erinnerung" />
             </template>
           </f7ListItem>
-        </f7List>
-        <f7BlockFooter
-          >Änderungen werden mit „Einstellungen speichern“ beim nächsten Monitoring-Zyklus
-          übernommen.</f7BlockFooter
-        >
-        <f7BlockTitle>Einstellungen</f7BlockTitle>
-        <div class="sw-card-grid settings-content">
-          <BaseCard>
-            <BaseSwitch v-model="settings.evening_enabled" label="Abendliche Erinnerung" />
-            <p class="sw-hint">Erinnerung bei geöffnetem Fenster.</p>
-            <BaseInput
-              label="Uhrzeit"
-              v-model="settings.reminder_time"
-              type="time"
-              required
-              step="60"
-            />
-          </BaseCard>
-          <BaseCard>
-            <h3 class="warning-title">Normale Temperaturwarnung</h3>
-            <p class="sw-hint">Fenster offen und Temperatur unter dem Grenzwert.</p>
-            <BaseInput
-              label="Temperaturgrenze (°C)"
-              v-model="settings.normal_temperature_c"
-              type="number"
-              :min="5"
-              :max="35"
-              step="any"
-              required
-            />
-            <BaseInput
-              label="Wartezeit (Sekunden)"
-              v-model="settings.normal_delay_seconds"
-              type="number"
-              :min="5"
-              :max="3600"
-              step="1"
-              required
-            />
-          </BaseCard>
-          <BaseCard>
-            <h3 class="critical-title">Kritische Temperaturwarnung</h3>
-            <p class="sw-hint">Eskalation bei tieferer Raumtemperatur.</p>
-            <BaseInput
-              label="Temperaturgrenze (°C)"
-              v-model="settings.critical_temperature_c"
-              type="number"
-              :min="0"
-              :max="34"
-              step="any"
-              required
-            />
-            <BaseInput
-              label="Wartezeit (Sekunden)"
-              v-model="settings.critical_delay_seconds"
-              type="number"
-              :min="5"
-              :max="3600"
-              step="1"
-              required
-            />
-          </BaseCard>
-          <BaseCard>
-            <h3>Geräteüberwachung</h3>
-            <p class="sw-hint">Wartezeit bis zur Meldung eines Sensorausfalls.</p>
-            <BaseInput
-              label="Ausfallzeit (Sekunden)"
-              v-model="settings.outage_delay_seconds"
-              type="number"
-              :min="5"
-              :max="3600"
-              step="1"
-              required
-            />
-            <BaseInput
-              label="Hysterese (°C)"
-              v-model="settings.hysteresis_c"
-              type="number"
-              :min="0.01"
-              :max="5"
-              step="any"
-              required
-            />
-            <p class="sw-hint">
-              Temperaturanstieg über die normale Grenze vor automatischer Rücksetzung.
-            </p>
-          </BaseCard>
-          <BaseCard>
-            <h3>Nachtausnahme</h3>
-            <p class="sw-hint">
-              Standard-Endzeit für neue Ausnahmen pro Raum. Bestehende Ausnahmen bleiben
-              unverändert.
-            </p>
-            <BaseInput
-              label="Ende der Ausnahme"
-              v-model="settings.override_end_time"
-              type="time"
-              step="60"
-              required
-            />
-          </BaseCard>
-        </div>
-        <p v-if="validation" class="validation" role="status">
-          {{ validation }}
-        </p>
-        <p v-if="success && !dirty" class="success" role="status">
-          {{ success }}
-        </p>
-        <p v-if="dirty" class="sw-hint" role="status">Ungespeicherte Änderungen</p>
-        <div class="actions">
-          <BaseButton type="submit" variant="primary" :disabled="!dirty || !!validation || busy">{{
-            busy ? 'Bitte warten …' : 'Einstellungen speichern'
-          }}</BaseButton><BaseButton :disabled="!dirty || busy" @click="reset"
-            >Änderungen verwerfen</BaseButton
-          >
-        </div>
-      </fieldset>
-    </form>
+          <NativeSettingInput
+            v-model="settings.reminder_time"
+            label="Uhrzeit"
+            accessible-label="Uhrzeit der Erinnerung"
+            type="time"
+            step="60"
+          />
+        </template>
+      </f7List>
 
-    <p class="sw-view-note settings-note">
-      Uhrzeiten gelten für Europe/Zurich. Änderungen werden erst beim Speichern übernommen.
-    </p>
+      <NativeSectionTitle
+        title="Normale Temperaturwarnung"
+        help="Fenster offen und Temperatur unter dem Grenzwert. Änderungen an Temperaturregeln setzen laufende Temperaturwarnphasen zurück."
+      />
+      <f7List strong inset dividers-ios>
+        <template #list>
+          <NativeSettingInput
+            v-model="settings.normal_temperature_c"
+            label="Temperaturgrenze (°C)"
+            accessible-label="Normale Temperaturgrenze (°C)"
+            type="number"
+            :min="5"
+            :max="35"
+            step="any"
+          />
+          <NativeSettingInput
+            v-model="settings.normal_delay_seconds"
+            label="Wartezeit (s)"
+            accessible-label="Normale Wartezeit (Sekunden)"
+            type="number"
+            :min="5"
+            :max="3600"
+            step="1"
+          />
+        </template>
+      </f7List>
+
+      <NativeSectionTitle
+        title="Kritische Temperaturwarnung"
+        help="Eskalation bei tieferer Raumtemperatur. Änderungen an Temperaturregeln setzen laufende Temperaturwarnphasen zurück."
+      />
+      <f7List strong inset dividers-ios>
+        <template #list>
+          <NativeSettingInput
+            v-model="settings.critical_temperature_c"
+            label="Temperaturgrenze (°C)"
+            accessible-label="Kritische Temperaturgrenze (°C)"
+            type="number"
+            :min="0"
+            :max="34"
+            step="any"
+          />
+          <NativeSettingInput
+            v-model="settings.critical_delay_seconds"
+            label="Wartezeit (s)"
+            accessible-label="Kritische Wartezeit (Sekunden)"
+            type="number"
+            :min="5"
+            :max="3600"
+            step="1"
+          />
+        </template>
+      </f7List>
+
+      <NativeSectionTitle
+        title="Geräteüberwachung"
+        help="Ausfallzeit bis zur Sensorausfallmeldung. Hysterese: Temperaturanstieg über die normale Grenze vor automatischer Rücksetzung."
+      />
+      <f7List strong inset dividers-ios>
+        <template #list>
+          <NativeSettingInput
+            v-model="settings.outage_delay_seconds"
+            label="Ausfallzeit (s)"
+            accessible-label="Ausfallzeit (Sekunden)"
+            type="number"
+            :min="5"
+            :max="3600"
+            step="1"
+          />
+          <NativeSettingInput
+            v-model="settings.hysteresis_c"
+            label="Hysterese (°C)"
+            type="number"
+            :min="0.01"
+            :max="5"
+            step="any"
+          />
+        </template>
+      </f7List>
+
+      <NativeSectionTitle
+        title="Nachtausnahme"
+        help="Standard-Endzeit für neue Ausnahmen. Bestehende Ausnahmen bleiben unverändert. Uhrzeiten gelten für Europe/Zurich."
+      />
+      <f7List strong inset dividers-ios>
+        <template #list>
+          <NativeSettingInput
+            v-model="settings.override_end_time"
+            label="Ende der Ausnahme"
+            type="time"
+            step="60"
+          />
+        </template>
+      </f7List>
+
+      <div
+        v-if="validation || saveError || saving || dirty"
+        class="settings-status"
+        role="status"
+        aria-live="polite"
+      >
+        <p v-if="validation" class="status-error">{{ validation }} Nicht gespeichert.</p>
+        <p v-if="saveError" class="status-error">{{ saveError }}</p>
+        <p v-else-if="saving">Wird gespeichert …</p>
+        <p v-else-if="dirty && !validation">Änderungen werden gespeichert …</p>
+        <BaseButton v-if="saveError" :disabled="!!validation || saving" @click="save"
+          >Erneut versuchen</BaseButton
+        >
+        <BaseButton v-if="validation && !saving && !uncertain" @click="resetDraft"
+          >Ungültige Änderungen verwerfen</BaseButton
+        >
+      </div>
+    </form>
   </section>
 </template>
+
 <style scoped>
-.settings-content,
-.settings-note,
-.actions,
-.validation,
-.success,
-.settings-fields > .sw-hint {
-  margin-inline: 16px;
+.warning-settings {
+  --f7-list-item-padding-vertical: 3px;
+  --f7-list-item-min-height: 48px;
 }
 
-.settings-fields {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
+.settings-status,
+.settings-actions {
+  margin: 12px 16px;
 }
 
-.settings-fields:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
+.settings-status {
+  font-size: 0.85rem;
+  color: var(--sw-muted);
 }
 
-.warning-title {
-  color: var(--sw-unknown);
+.settings-status p {
+  margin: 4px 0;
 }
 
-.critical-title,
-.validation {
+.status-error {
   color: var(--sw-closed);
-}
-
-.success {
-  color: var(--sw-open);
-}
-
-.actions {
-  display: grid;
-  gap: 10px;
-  margin-top: 18px;
-}
-
-@media (min-width: 640px) {
-  .actions {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 </style>

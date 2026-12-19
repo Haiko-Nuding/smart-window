@@ -2,7 +2,8 @@
 import type { Snapshot, AlertEvent } from '../../types/monitoring'
 import { alertLabels, resolutionLabels } from '../../utils/alertLabels'
 import { formatStamp } from '../../utils/format'
-import { f7List, f7ListItem, f7BlockTitle, f7BlockFooter } from 'framework7-vue'
+import NativeSectionTitle from '../ui/NativeSectionTitle.vue'
+import { f7List, f7ListItem, f7BlockFooter } from 'framework7-vue'
 const props = defineProps<{
   snapshot: Snapshot | null
   history: AlertEvent[]
@@ -13,7 +14,7 @@ function roomName(id: string) {
 </script>
 <template>
   <section v-if="snapshot" aria-label="Meldungshistorie">
-    <f7BlockTitle>Meldungshistorie</f7BlockTitle>
+    <NativeSectionTitle title="Meldungshistorie" />
     <details class="history">
       <summary>Letzte 100 Meldungen</summary>
       <f7BlockFooter v-if="!history.length">Noch keine Ereignisse.</f7BlockFooter>

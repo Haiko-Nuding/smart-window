@@ -31,6 +31,10 @@
   --f7-page-bg-color: #f2f2f2;
 }
 
+.sw-alert-page .native-section-title + .list {
+  margin-top: 4px;
+}
+
 .sw-native-page .page-content {
   background: var(--f7-page-bg-color);
 }
@@ -53,12 +57,6 @@
 
 .sw-native-page .toast {
   font-family: var(--sw-font);
-}
-
-.sw-native-page .navbar .navbar-brand {
-  box-shadow: none;
-  background: transparent;
-  backdrop-filter: none;
 }
 
 .sw-native-page .sw-tabbar.toolbar-bottom {

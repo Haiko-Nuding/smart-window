@@ -7,17 +7,8 @@ import NightOverrides from '../components/alerts/NightOverrides.vue'
 import AlertHistory from '../components/alerts/AlertHistory.vue'
 import WarningSettings from '../components/alerts/WarningSettings.vue'
 
-const {
-  snapshot,
-  active,
-  history,
-  monitorError,
-  actionError,
-  acting,
-  acknowledge,
-  override,
-  refresh,
-} = useAppMonitoring()
+const { snapshot, active, history, monitorError, actionError, acting, acknowledge, override } =
+  useAppMonitoring()
 
 async function confirmAlert(id: string) {
   if (acting.value || monitorError.value) return
@@ -65,7 +56,7 @@ async function confirmAlert(id: string) {
       :acting="acting"
       @override="override"
     />
-    <WarningSettings @saved="refresh" />
+    <WarningSettings />
     <AlertHistory :snapshot="snapshot" :history="history" />
   </section>
 </template>
