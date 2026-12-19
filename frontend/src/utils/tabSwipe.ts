@@ -1,6 +1,3 @@
-export const tabs = ['dashboard', 'floorplan', 'alerts'] as const
-type TabName = (typeof tabs)[number]
-
 const MIN_DISTANCE = 52
 const AXIS_RATIO = 1.3
 const AXIS_THRESHOLD = 10
@@ -24,9 +21,10 @@ export const interactiveSelector = [
   '[data-no-tab-swipe]',
 ].join(',')
 
-interface SwipeOptions {
+interface SwipeOptions<T extends string> {
+  tabs: () => readonly T[]
   currentTab: () => unknown
-  navigate: (tab: TabName) => void
+  navigate: (tab: T) => void
   viewportWidth: () => number
   toolbar?: boolean
 }
@@ -39,23 +37,20 @@ interface Gesture {
   horizontal: boolean
 }
 
-export function tabIndex(name: unknown): number {
-  return tabs.findIndex((tab) => tab === name)
-}
-
-export function tabName(index: number): TabName | undefined {
-  return tabs[index]
-}
-
-export function adjacentTab(tab: unknown, dx: number, dy: number): TabName | undefined {
+export function adjacentTab<T extends string>(
+  tabs: readonly T[],
+  tab: unknown,
+  dx: number,
+  dy: number,
+): T | undefined {
   if (Math.abs(dx) < MIN_DISTANCE || Math.abs(dx) < Math.abs(dy) * AXIS_RATIO) return
-  const index = tabIndex(tab)
+  const index = tabs.findIndex((name) => name === tab)
   if (index < 0) return
   return tabs[index + (dx < 0 ? 1 : -1)]
 }
 
 /** Keep touch handling independent of the router so the gesture can be tested. */
-export function createTabSwipeHandlers(options: SwipeOptions) {
+export function createTabSwipeHandlers<T extends string>(options: SwipeOptions<T>) {
   let gesture: Gesture | undefined
 
   function cancel() {
@@ -108,7 +103,12 @@ export function createTabSwipeHandlers(options: SwipeOptions) {
     if (!touch || previous.tab !== options.currentTab()) return
     // Prevent the synthesized click on the original tab after a swipe, including at a boundary.
     if (event.cancelable) event.preventDefault()
-    const tab = adjacentTab(previous.tab, touch.clientX - previous.x, touch.clientY - previous.y)
+    const tab = adjacentTab(
+      options.tabs(),
+      previous.tab,
+      touch.clientX - previous.x,
+      touch.clientY - previous.y,
+    )
     if (tab) options.navigate(tab)
   }
 

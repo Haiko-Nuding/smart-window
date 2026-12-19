@@ -1,18 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue'
-import { f7App, f7View, f7Page, f7Tabs, f7Tab, f7ready, f7 } from 'framework7-vue'
-import AppHero from './components/layout/AppHero.vue'
+import { f7App, f7View, f7Page, f7ready, f7 } from 'framework7-vue'
+import ContextTabs from './components/layout/ContextTabs.vue'
+import ContextSwitcher from './components/layout/ContextSwitcher.vue'
 import AppNavigation from './components/layout/AppNavigation.vue'
 import { provideAppMonitoring } from './composables/useAppMonitoring'
 import { provideAppSettings } from './composables/useSettings'
-import { useSwipeableTabs } from './composables/useSwipeableTabs'
-import DashboardView from './views/DashboardView.vue'
-import FloorplanView from './views/FloorplanView.vue'
-import AlertsView from './views/AlertsView.vue'
+import { useAppContext } from './composables/useAppContext'
 import './assets/smart-window.css'
 import './assets/framework7-theme.css'
 
-const { activeIndex, swiperParams, floorplanVisible } = useSwipeableTabs()
+const { activeContext, switchContext } = useAppContext()
 const { active, snapshot, monitorError, refresh } = provideAppMonitoring()
 const preferences = provideAppSettings(refresh)
 const unread = computed(() => active.value.filter((event) => !event.acknowledged_at).length)
@@ -79,71 +77,15 @@ onBeforeUnmount(() => {
     <f7View main :router="false">
       <f7Page no-navbar :page-content="false" class="sw-native-page">
         <template #fixed>
-          <AppNavigation :count="unread" :stale="!!monitorError || !snapshot" />
+          <AppNavigation
+            :context="activeContext"
+            :count="unread"
+            :stale="!!monitorError || !snapshot"
+          />
+          <ContextSwitcher :active-context="activeContext" @select="switchContext" />
         </template>
-        <f7Tabs swipeable :swiper-params="swiperParams" class="sw-tab-slider">
-          <f7Tab :tab-active="activeIndex === 0" class="sw-tab-panel">
-            <div class="page-content" :inert="activeIndex !== 0">
-              <main class="app-shell">
-                <AppHero :compact="false" />
-                <DashboardView :active="activeIndex === 0" />
-              </main>
-            </div>
-          </f7Tab>
-          <f7Tab :tab-active="activeIndex === 1" class="sw-tab-panel">
-            <div class="page-content" :inert="activeIndex !== 1">
-              <main class="app-shell">
-                <FloorplanView v-if="floorplanVisible" />
-              </main>
-            </div>
-          </f7Tab>
-          <f7Tab :tab-active="activeIndex === 2" class="sw-tab-panel sw-alert-page">
-            <div class="page-content" :inert="activeIndex !== 2">
-              <main class="app-shell alerts-shell">
-                <h1 class="alerts-page-title">Warnlogik</h1>
-                <AlertsView />
-              </main>
-            </div>
-          </f7Tab>
-        </f7Tabs>
+        <ContextTabs :key="activeContext" :context="activeContext" />
       </f7Page>
     </f7View>
   </f7App>
 </template>
-
-<style scoped>
-.sw-tab-slider,
-.sw-tab-panel {
-  height: 100%;
-  min-width: 0;
-}
-
-.sw-tab-panel > .page-content {
-  overflow-x: hidden;
-  overscroll-behavior-x: none;
-}
-
-.app-shell {
-  max-width: 1040px;
-  margin-inline: auto;
-  padding: 16px 16px 24px;
-}
-
-.app-shell.alerts-shell {
-  max-width: 700px;
-  padding: 0 0 20px;
-}
-
-.alerts-page-title {
-  margin: 16px 16px 8px;
-  font-size: 30px;
-  line-height: 1.2;
-  color: var(--sw-ink);
-}
-
-@media (min-width: 640px) {
-  .app-shell:not(.alerts-shell) {
-    padding: 24px 28px;
-  }
-}
-</style>

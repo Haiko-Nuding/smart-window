@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import { f7Toolbar, f7Badge } from 'framework7-vue'
+import { appContexts } from '../../config/appContexts'
+import type { ContextId } from '../../types/context'
+import NavigationIcon from '../ui/NavigationIcon.vue'
 import { useTabSwipe } from '../../composables/useTabSwipe'
 
-defineProps<{ count: number; stale: boolean }>()
+defineProps<{ context: ContextId; count: number; stale: boolean }>()
 const tabSwipe = useTabSwipe(true)
 </script>
 <template>
@@ -12,46 +15,32 @@ const tabSwipe = useTabSwipe(true)
     icons
     bottom
     class="sw-tabbar safe-areas"
+    :class="{ 'sw-westside-tabbar': context === 'westside' }"
     role="navigation"
-    aria-label="Hauptnavigation"
+    :aria-label="appContexts[context].label + ' · Hauptnavigation'"
     @touchstart.passive="tabSwipe.start"
     @touchmove="tabSwipe.move"
     @touchend="tabSwipe.end"
     @touchcancel="tabSwipe.cancel"
   >
-    <RouterLink to="/" class="tab-link sw-tab external" exact-active-class="tab-link-active">
+    <RouterLink
+      v-for="tab in appContexts[context].tabs"
+      :key="tab.name"
+      :to="{ name: tab.name }"
+      class="tab-link sw-tab external"
+      exact-active-class="tab-link-active"
+    >
       <span class="sw-tab-icon">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3" y="3" width="7" height="7" rx="1.4" />
-          <rect x="14" y="3" width="7" height="7" rx="1.4" />
-          <rect x="3" y="14" width="7" height="7" rx="1.4" />
-          <rect x="14" y="14" width="7" height="7" rx="1.4" />
-        </svg>
-      </span>
-      <span class="tabbar-label">Dashboard</span>
-    </RouterLink>
-    <RouterLink to="/3d" class="tab-link sw-tab external" exact-active-class="tab-link-active">
-      <span class="sw-tab-icon">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m12 3 9 5v8l-9 5-9-5V8l9-5ZM3 8l9 5 9-5M12 13v8" />
-        </svg>
-      </span>
-      <span class="tabbar-label">3D View</span>
-    </RouterLink>
-    <RouterLink to="/alerts" class="tab-link sw-tab external" exact-active-class="tab-link-active">
-      <span class="sw-tab-icon">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4M3 5l2-2M19 3l2 2" />
-        </svg>
+        <NavigationIcon :name="tab.icon" />
         <f7Badge
-          v-if="count > 0 && !stale"
+          v-if="tab.name === 'alerts' && count > 0 && !stale"
           color="red"
           class="alert-badge"
           :aria-label="count + ' unbestätigte Meldungen'"
           >{{ count > 99 ? '99+' : count }}</f7Badge
         >
       </span>
-      <span class="tabbar-label">Warnlogik</span>
+      <span class="tabbar-label">{{ tab.label }}</span>
     </RouterLink>
   </f7Toolbar>
 </template>
@@ -94,6 +83,7 @@ const tabSwipe = useTabSwipe(true)
   padding: 0;
   border-radius: 12px;
   text-decoration: none;
+  animation: nav-context-enter 220ms ease both;
 }
 
 .sw-tab-icon {
@@ -107,14 +97,22 @@ const tabSwipe = useTabSwipe(true)
   transition: background-color 160ms ease;
 }
 
-.sw-tab-icon svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.sw-westside-tabbar.toolbar-bottom {
+  --f7-tabbar-label-font-size: clamp(9px, 2.8vw, 12px);
+}
+
+.sw-westside-tabbar .tabbar-label {
+  white-space: nowrap;
+}
+
+@keyframes nav-context-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .sw-tab.tab-link-active .sw-tab-icon {
@@ -139,6 +137,10 @@ const tabSwipe = useTabSwipe(true)
 @media (prefers-reduced-motion: reduce) {
   .sw-tab-icon {
     transition: none;
+  }
+
+  .sw-tabbar .sw-tab {
+    animation: none;
   }
 }
 </style>

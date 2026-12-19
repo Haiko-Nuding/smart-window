@@ -4,7 +4,7 @@
   "short_name": "Smart Window",
   "description": "Dein Zuhause. Dein Raumklima.",
   "lang": "de-CH",
-  "start_url": "/#/",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",

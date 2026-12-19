@@ -53,7 +53,7 @@ function worker(fetcher = async () => new Response('network')) {
 test('manifest and icon sizes', () => {
   const m = JSON.parse(readFileSync(new URL('manifest.webmanifest', root)))
   assert.equal(m.display, 'standalone')
-  assert.equal(m.start_url, '/#/')
+  assert.equal(m.start_url, '/') // Bare launch allows the saved context; explicit hashes deep-link.
   for (const i of m.icons) {
     const png = readFileSync(new URL(i.src.slice(1), root))
     const [w, h] = i.sizes.split('x').map(Number)

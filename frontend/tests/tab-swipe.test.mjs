@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { adjacentTab, createTabSwipeHandlers, tabIndex, tabName } from '../src/utils/tabSwipe.ts'
+import { adjacentTab, createTabSwipeHandlers } from '../src/utils/tabSwipe.ts'
+import { appContexts, contextForTab, tabIndex, tabName } from '../src/config/appContexts.ts'
+
+const names = (context) => appContexts[context].tabs.map((tab) => tab.name)
 
 function fixture(initial = 'floorplan', toolbar = false) {
   let tab = initial
   const visits = []
   const handlers = createTabSwipeHandlers({
+    tabs: () => names(contextForTab(tab) ?? 'home'),
     currentTab: () => tab,
     navigate: (next) => {
       visits.push(next)
@@ -56,7 +60,7 @@ test('vertical, diagonal, short and unknown-route gestures do not navigate', () 
   f.swipe([150, 100], [190, 140])
   f.swipe([150, 100], [170, 105])
   assert.deepEqual(f.visits, [])
-  assert.equal(adjacentTab('other', -100, 0), undefined)
+  assert.equal(adjacentTab(names('home'), 'other', -100, 0), undefined)
 })
 
 test('controls keep their native gestures; toolbar links still allow swipes', () => {
@@ -97,9 +101,35 @@ test('a noncancelable move and vertical scrolling before horizontal movement do 
 })
 
 test('slider and router share the same ordered tabs without wrapping', () => {
-  assert.deepEqual(['dashboard', 'floorplan', 'alerts'].map(tabIndex), [0, 1, 2])
-  assert.deepEqual([0, 1, 2].map(tabName), ['dashboard', 'floorplan', 'alerts'])
-  assert.equal(tabName(-1), undefined)
-  assert.equal(tabName(3), undefined)
-  assert.equal(tabIndex('other'), -1)
+  for (const context of ['home', 'westside']) {
+    assert.deepEqual(
+      names(context).map((name) => tabIndex(context, name)),
+      [0, 1, 2],
+    )
+    assert.deepEqual(
+      [0, 1, 2].map((index) => tabName(context, index)),
+      names(context),
+    )
+    assert.equal(tabName(context, -1), undefined)
+    assert.equal(tabName(context, 3), undefined)
+    assert.equal(tabIndex(context, 'other'), -1)
+  }
+  assert.equal(tabIndex('home', 'westside-live'), -1)
+  assert.equal(tabIndex('westside', 'dashboard'), -1)
+})
+
+test('Westside toolbar swipes stay within Westside, with the same boundaries as Home', () => {
+  const f = fixture('westside-live', true)
+  f.swipe([250, 100], [140, 105])
+  f.swipe([250, 100], [140, 105])
+  f.swipe([250, 100], [140, 105])
+  f.swipe([100, 100], [210, 105])
+  f.swipe([100, 100], [210, 105])
+  f.swipe([100, 100], [210, 105])
+  assert.deepEqual(f.visits, [
+    'westside-family',
+    'westside-alerts',
+    'westside-family',
+    'westside-live',
+  ])
 })

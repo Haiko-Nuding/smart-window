@@ -1,14 +1,16 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Swiper, SwiperOptions } from 'swiper/types'
-import { interactiveSelector, tabIndex, tabName } from '../utils/tabSwipe'
+import { interactiveSelector } from '../utils/tabSwipe'
+import { contextForTab, tabIndex, tabName } from '../config/appContexts'
+import type { ContextId } from '../types/context'
 
 /** Framework7 owns the gesture and slide animation; Vue Router owns the URL. */
-export function useSwipeableTabs() {
+export function useSwipeableTabs(context: ContextId) {
   const router = useRouter()
   const route = useRoute()
-  const activeIndex = computed(() => Math.max(0, tabIndex(route.name)))
-  const floorplanVisible = ref(activeIndex.value === 1)
+  const activeIndex = computed(() => Math.max(0, tabIndex(context, route.name)))
+  const floorplanVisible = ref(context === 'home' && activeIndex.value === 1)
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let slider: Swiper | undefined
   let settleFrame = 0
@@ -16,19 +18,24 @@ export function useSwipeableTabs() {
 
   function showPreview() {
     // Mount the 3D view before it is exposed by a drag, not after navigation.
-    floorplanVisible.value = true
+    if (context === 'home') floorplanVisible.value = true
   }
 
   function settle(instance: Swiper) {
-    floorplanVisible.value = instance.activeIndex === 1
+    floorplanVisible.value = context === 'home' && instance.activeIndex === 1
   }
 
   function syncRoute(instance: Swiper) {
-    const next = tabName(instance.activeIndex)
-    if (!next || next === route.name || disposed) return
+    const next = tabName(context, instance.activeIndex)
+    if (!next || next === route.name || disposed || contextForTab(route.name) !== context) return
     void router.push({ name: next }).then(() => {
       // A rejected/redirected route must not leave the slider out of sync.
-      if (!disposed && instance.activeIndex !== activeIndex.value) {
+      if (
+        !disposed &&
+        !instance.destroyed &&
+        contextForTab(route.name) === context &&
+        instance.activeIndex !== activeIndex.value
+      ) {
         instance.slideTo(activeIndex.value, instance.params.speed)
       }
     })
@@ -68,14 +75,20 @@ export function useSwipeableTabs() {
         // A cancelled/no-op gesture may not start a transition.
         cancelAnimationFrame(settleFrame)
         settleFrame = requestAnimationFrame(() => {
-          if (!disposed && !instance.animating) settle(instance)
+          if (!disposed && !instance.destroyed && !instance.animating) settle(instance)
         })
       },
     },
   }
 
   watch(activeIndex, (index) => {
-    if (!slider || slider.destroyed || slider.activeIndex === index) return
+    if (
+      !slider ||
+      slider.destroyed ||
+      contextForTab(route.name) !== context ||
+      slider.activeIndex === index
+    )
+      return
     showPreview()
     slider.slideTo(index, slider.params.speed)
   })

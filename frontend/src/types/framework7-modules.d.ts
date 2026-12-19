@@ -24,3 +24,8 @@ declare module 'framework7/components/swiper' {
   const plugin: Framework7Plugin
   export default plugin
 }
+declare module 'framework7/components/fab' {
+  import type { Framework7Plugin } from 'framework7/types'
+  const plugin: Framework7Plugin
+  export default plugin
+}
